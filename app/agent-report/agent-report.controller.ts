@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RequestUser } from '../auth/jwt.strategy';
 import { AgentReportService } from './agent-report.service';
@@ -11,8 +11,10 @@ export class AgentReportController {
   @Get('clients/:clientId')
   getReport(
     @Param('clientId') clientId: string,
+    @Query('iterationId') iterationId: string | undefined,
     @Request() req: { user: RequestUser },
   ) {
+    if (iterationId) return this.service.getForIteration(iterationId, clientId, req.user);
     return this.service.getReport(clientId, req.user);
   }
 }

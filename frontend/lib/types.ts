@@ -238,11 +238,36 @@ export interface AgentReportTask {
   payload: Record<string, unknown>;
 }
 
+export interface PerPromptReco {
+  prompt_id:         string;
+  prompt_text:       string;
+  competitors_found: string[];
+  why_they_rank:     string[];
+  why_we_are_low:    string[];
+  sentiment_summary: string;
+  top_competitor:    string | null;
+}
+
+export interface IterationHistoryRow {
+  id:               string;
+  iteration_number: number;
+  started_at:       string;
+  status:           string;
+  prompt_run_count: number;
+  top_competitor:   string | null;
+  your_citations:   number;
+}
+
 export interface AgentReport {
   iteration:            AgentReportIteration;
   summary:              AgentReportSummary;
   sources:              AgentReportSource[];
   why_competitors_rank: string[];
+  why_we_are_low:       string[];
+  keywords:             string[];
+  competitors_found:    string[];
+  per_prompt:           PerPromptReco[];
+  iteration_history:    IterationHistoryRow[];
   agent_tasks:          AgentReportTask[];
   user_todos:           UserTodo[];
 }

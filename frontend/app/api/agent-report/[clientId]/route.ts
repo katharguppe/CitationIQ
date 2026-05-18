@@ -4,15 +4,21 @@ import { cookies } from 'next/headers';
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: { clientId: string } },
 ) {
   const token = cookies().get('aeo_access_token')?.value;
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  const { searchParams } = new URL(request.url);
+  const iterationId = searchParams.get('iterationId');
+  const backendUrl  = iterationId
+    ? `${API_URL}/agent-report/clients/${params.clientId}?iterationId=${iterationId}`
+    : `${API_URL}/agent-report/clients/${params.clientId}`;
+
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/agent-report/clients/${params.clientId}`, {
+    res = await fetch(backendUrl, {
       headers: { Authorization: `Bearer ${token}` },
       cache:   'no-store',
     });

@@ -1,5 +1,5 @@
 // app/agent-implementor/agent-implementor.controller.ts
-import { BadRequestException, Controller, Get, Param, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, Patch, Post, Query, Request, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -19,6 +19,14 @@ export class AgentImplementorController {
     @Request() req: { user: RequestUser },
   ) {
     return this.service.approve(taskId, req.user);
+  }
+
+  @Patch('tasks/:taskId/dismiss')
+  dismiss(
+    @Param('taskId') taskId: string,
+    @Request() req: { user: RequestUser },
+  ) {
+    return this.service.dismiss(taskId, req.user);
   }
 
   @Get('tasks')

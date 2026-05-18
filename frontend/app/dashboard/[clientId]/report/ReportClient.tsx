@@ -1,216 +1,192 @@
 'use client';
 
-import { useState } from 'react';
-import { CheckCircle2, AlertCircle, Loader2, Globe, ClipboardList } from 'lucide-react';
+import { useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import TodoCard from '@/components/todos/TodoCard';
-import type { AgentReport, AgentReportTask, UserTodo } from '@/lib/types';
+import InsightsTab from '@/components/report/InsightsTab';
+import ActionsTab  from '@/components/report/ActionsTab';
+import HistoryTab  from '@/components/report/HistoryTab';
+import TodoCard    from '@/components/todos/TodoCard';
+import type { AgentReport, UserTodo } from '@/lib/types';
 
-// ── Static maps ───────────────────────────────────────────────────────────────
+type Tab = 'insights' | 'actions' | 'todos' | 'history';
 
-const TASK_TYPE_LABEL: Record<string, string> = {
-  content_generation: 'Generate content',
-  schema_update:      'Update schema markup',
-  social_post_draft:  'Draft social post',
-};
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'insights', label: 'Insights' },
+  { id: 'actions',  label: 'Actions' },
+  { id: 'todos',    label: 'To-Dos' },
+  { id: 'history',  label: 'History' },
+];
 
-const TASK_STATUS_COLOR: Record<string, string> = {
-  pending:  'bg-amber-50 text-amber-700',
-  running:  'bg-blue-50 text-blue-700',
-  done:     'bg-emerald-50 text-emerald-700',
-  failed:   'bg-red-50 text-red-700',
-};
+const TODO_CATEGORIES = ['All', 'Social', 'PR', 'Content', 'Aggregator', 'Other'] as const;
+type CategoryFilter = typeof TODO_CATEGORIES[number];
 
-// ── Sub-components ────────────────────────────────────────────────────────────
-
-function SectionHeader({ title, count }: { title: string; count?: number }) {
-  return (
-    <div className="flex items-center gap-2 mb-3">
-      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-      {count !== undefined && (
-        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">{count}</span>
-      )}
-    </div>
-  );
-}
-
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="flex items-center gap-2 py-6 text-slate-400 text-sm">
-      <CheckCircle2 size={16} className="text-slate-300" />
-      {message}
-    </div>
-  );
-}
-
-// ── Main component ────────────────────────────────────────────────────────────
+const PRIORITY_MAP: Record<number, string> = { 1: 'High', 2: 'Medium', 3: 'Low' };
+const PRIORITY_FILTERS = ['All', 'High', 'Medium', 'Low'] as const;
+type PriorityFilter = typeof PRIORITY_FILTERS[number];
 
 interface Props {
-  report: AgentReport;
+  report:   AgentReport;
+  clientId: string;
 }
 
-export default function ReportClient({ report }: Props) {
-  const [tasks, setTasks]         = useState<AgentReportTask[]>(report.agent_tasks);
-  const [todos, setTodos]         = useState<UserTodo[]>(report.user_todos);
-  const [approving, setApproving] = useState<string | null>(null);
+export default function ReportClient({ report: initialReport, clientId }: Props) {
+  const [report, setReport]             = useState<AgentReport>(initialReport);
+  const [activeTab, setActiveTab]       = useState<Tab>('insights');
+  const [todos, setTodos]               = useState<UserTodo[]>(initialReport.user_todos);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('All');
+  const [loadingIteration, setLoadingIteration] = useState(false);
 
-  async function handleApprove(taskId: string) {
-    setApproving(taskId);
+  const handleSelectIteration = useCallback(async (iterationId: string) => {
+    if (iterationId === report.iteration.id) return;
+    setLoadingIteration(true);
     try {
-      const r = await fetch(`/api/agent-implementor/tasks/${taskId}/approve`, { method: 'POST' });
-      if (!r.ok) {
-        window.alert('Failed to approve task. Please try again.');
-      } else {
-        setTasks(prev =>
-          prev.map(t => t.id === taskId ? { ...t, status: 'running' } : t)
-        );
+      const res = await fetch(`/api/agent-report/${clientId}?iterationId=${iterationId}`);
+      if (res.ok) {
+        const data: AgentReport = await res.json();
+        setReport(data);
+        setTodos(data.user_todos);
+        setActiveTab('insights');
       }
     } finally {
-      setApproving(null);
+      setLoadingIteration(false);
     }
-  }
+  }, [report.iteration.id, clientId]);
 
   function handleTodoDone(id: string) {
     setTodos(prev => prev.filter(t => t.id !== id));
   }
 
-  const { iteration, summary, sources, why_competitors_rank } = report;
+  const filteredTodos = todos.filter(t => {
+    if (categoryFilter !== 'All' && t.category.toLowerCase() !== categoryFilter.toLowerCase()) return false;
+    if (priorityFilter !== 'All' && PRIORITY_MAP[t.priority] !== priorityFilter) return false;
+    return true;
+  });
+
+  const { iteration, summary } = report;
   const runDate = new Date(iteration.started_at).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric',
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
 
-      {/* ── Section 1: Summary ── */}
-      <section>
-        <SectionHeader title="Overall Summary" />
-        <p className="text-xs text-slate-400 mb-4">
-          Run #{iteration.iteration_number} · {runDate} · {summary.total_prompts} prompts
-        </p>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {/* Your citations */}
-          <div className="border border-slate-200 rounded-lg p-3 bg-white">
-            <p className="text-xs text-slate-500">Your citations</p>
-            <p className="text-2xl font-bold text-blue-600 mt-1">{summary.your_citations}</p>
-          </div>
-          {/* Competitor stat cards */}
-          {summary.competitors.map(c => (
-            <div key={c.name} className="border border-slate-200 rounded-lg p-3 bg-white">
-              <p className="text-xs text-slate-500 truncate">{c.name}</p>
-              <p className="text-2xl font-bold text-slate-700 mt-1">{c.count}</p>
-            </div>
-          ))}
-        </div>
-        {/* Engine pills */}
-        <div className="flex flex-wrap gap-2 mt-3">
-          {summary.engines.map(e => (
-            <span key={e} className="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600">
-              {e}
+      {/* Header summary strip */}
+      <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
+        <span>
+          <span className="font-medium text-slate-800">Run #{iteration.iteration_number}</span>
+          {' · '}{runDate}
+          {' · '}{summary.total_prompts} prompts
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">
+            Your citations: {summary.your_citations}
+          </span>
+          {summary.competitors.slice(0, 3).map(c => (
+            <span key={c.name} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs">
+              {c.name}: {c.count}
             </span>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* ── Section 2: Sources ── */}
-      <section>
-        <SectionHeader title="Sources the Agent Looked At" count={sources.length} />
-        {sources.length === 0 ? (
-          <EmptyState message="No sources found for this run" />
-        ) : (
-          <div className="space-y-2">
-            {sources.map(s => (
-              <div key={s.url} className="flex items-center justify-between border border-slate-200 rounded-lg px-3 py-2 bg-white">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Globe size={13} className="text-slate-400 shrink-0" />
-                  <span className="text-sm text-slate-700 truncate">{s.domain}</span>
-                </div>
-                <div className="flex items-center gap-3 shrink-0 ml-3">
-                  {s.domain_authority_score !== null && (
-                    <span className="text-xs text-slate-400">DA {s.domain_authority_score}</span>
-                  )}
-                  <span className={cn(
-                    'text-xs px-2 py-0.5 rounded-full',
-                    s.has_faq_schema ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500',
-                  )}>
-                    {s.has_faq_schema ? 'FAQ ✓' : 'No FAQ'}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      {/* Tab nav */}
+      <div className="flex gap-0 border-b border-slate-200">
+        {TABS.map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={cn(
+              'px-4 py-2.5 text-sm font-medium border-b-2 transition-colors',
+              activeTab === tab.id
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700',
+            )}
+          >
+            {tab.label}
+            {tab.id === 'actions' && report.agent_tasks.filter(t => t.status === 'pending').length > 0 && (
+              <span className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                {report.agent_tasks.filter(t => t.status === 'pending').length}
+              </span>
+            )}
+            {tab.id === 'todos' && todos.length > 0 && (
+              <span className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                {todos.length}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
-      {/* ── Section 3: Why competitors rank ── */}
-      <section>
-        <SectionHeader title="Why Competitors Are on Top" count={why_competitors_rank.length} />
-        {why_competitors_rank.length === 0 ? (
-          <EmptyState message="No analysis available yet" />
-        ) : (
-          <ul className="space-y-2">
-            {why_competitors_rank.map((reason, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                <AlertCircle size={14} className="text-amber-500 shrink-0 mt-0.5" />
-                {reason}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* Tab content */}
+      {loadingIteration ? (
+        <div className="flex items-center justify-center py-16 text-slate-400 text-sm">Loading iteration…</div>
+      ) : (
+        <>
+          {activeTab === 'insights' && <InsightsTab report={report} />}
 
-      {/* ── Section 4: Auto tasks ── */}
-      <section>
-        <SectionHeader title="What the System Will Do Automatically" count={tasks.length} />
-        {tasks.length === 0 ? (
-          <EmptyState message="No automatic tasks for this run" />
-        ) : (
-          <div className="space-y-2">
-            {tasks.map(task => (
-              <div key={task.id} className="flex items-center justify-between border border-slate-200 rounded-lg px-3 py-2.5 bg-white">
-                <div className="flex items-center gap-2">
-                  <ClipboardList size={13} className="text-slate-400" />
-                  <span className="text-sm text-slate-700">
-                    {TASK_TYPE_LABEL[task.type] ?? task.type}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className={cn('text-xs px-2 py-0.5 rounded-full', TASK_STATUS_COLOR[task.status] ?? 'bg-slate-100 text-slate-500')}>
-                    {task.status}
-                  </span>
-                  {task.status === 'pending' && (
+          {activeTab === 'actions' && (
+            <ActionsTab tasks={report.agent_tasks} clientId={clientId} />
+          )}
+
+          {activeTab === 'todos' && (
+            <div className="space-y-4">
+              {/* Filters */}
+              <div className="flex flex-wrap gap-3">
+                <div className="flex gap-1">
+                  {TODO_CATEGORIES.map(c => (
                     <button
-                      disabled={approving === task.id}
-                      onClick={() => handleApprove(task.id)}
-                      className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                      key={c}
+                      onClick={() => setCategoryFilter(c)}
+                      className={cn(
+                        'text-xs px-3 py-1 rounded-full border transition-colors',
+                        categoryFilter === c
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                      )}
                     >
-                      {approving === task.id
-                        ? <><Loader2 size={11} className="animate-spin" /> Approving…</>
-                        : 'Approve'
-                      }
+                      {c}
                     </button>
-                  )}
+                  ))}
+                </div>
+                <div className="flex gap-1">
+                  {PRIORITY_FILTERS.map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setPriorityFilter(p)}
+                      className={cn(
+                        'text-xs px-3 py-1 rounded-full border transition-colors',
+                        priorityFilter === p
+                          ? 'bg-slate-700 text-white border-slate-700'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                      )}
+                    >
+                      {p}
+                    </button>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+              {filteredTodos.length === 0 ? (
+                <p className="text-sm text-slate-400 py-6">No to-dos match the selected filters</p>
+              ) : (
+                <div className="space-y-3">
+                  {filteredTodos.map(todo => (
+                    <TodoCard key={todo.id} todo={todo} onDone={handleTodoDone} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
-      {/* ── Section 5: Manual todos ── */}
-      <section>
-        <SectionHeader title="What YOU Need to Do" count={todos.length} />
-        {todos.length === 0 ? (
-          <EmptyState message="No manual actions for this run" />
-        ) : (
-          <div className="space-y-3">
-            {todos.map(todo => (
-              <TodoCard key={todo.id} todo={todo} onDone={handleTodoDone} />
-            ))}
-          </div>
-        )}
-      </section>
-
+          {activeTab === 'history' && (
+            <HistoryTab
+              history={report.iteration_history}
+              activeIterationId={report.iteration.id}
+              onSelect={handleSelectIteration}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

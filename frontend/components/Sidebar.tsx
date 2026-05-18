@@ -33,7 +33,7 @@ const sections = [
   { href: 'diagnostics',    label: 'Diagnostics',         icon: Stethoscope },
   { href: 'offsite',        label: 'Off-Site Builder',    icon: Globe       },
   { href: 'todos',          label: 'Action Items',        icon: CheckSquare  },
-  { href: 'report',         label: 'Agent Report',        icon: ClipboardList },
+  { href: 'report',         label: 'Recommendations',     icon: ClipboardList },
 ];
 
 interface SidebarProps {

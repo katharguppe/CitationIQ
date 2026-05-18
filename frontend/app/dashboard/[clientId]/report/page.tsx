@@ -20,12 +20,12 @@ export default async function ReportPage({ params }: { params: { clientId: strin
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div className="p-6 max-w-4xl mx-auto">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Agent Report</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Recommendations</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Full analysis from the latest agent run — what was found, why competitors rank, and what to do next
+            Competitive analysis from your latest agent run — insights, actions, and what to do next
           </p>
         </div>
         <RunAgentButton clientId={params.clientId} />
@@ -33,10 +33,10 @@ export default async function ReportPage({ params }: { params: { clientId: strin
 
       {report === null ? (
         <div className="flex flex-col items-center justify-center py-24 text-slate-400 gap-2">
-          <p className="text-sm">No agent runs yet — click &ldquo;Run Agent&rdquo; to generate a report</p>
+          <p className="text-sm">No agent runs yet — click &ldquo;Run Agent&rdquo; to generate recommendations</p>
         </div>
       ) : (
-        <ReportClient report={report} />
+        <ReportClient report={report} clientId={params.clientId} />
       )}
     </div>
   );

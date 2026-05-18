@@ -84,8 +84,10 @@ export class AgentActorService {
           });
           agentTaskCount++;
         } else {
-          const category = TYPE_TO_CATEGORY[reco.type] ?? 'other';
-          const platform = TYPE_TO_PLATFORM[reco.type] ?? null;
+          const category       = TYPE_TO_CATEGORY[reco.type] ?? 'other';
+          const platform       = TYPE_TO_PLATFORM[reco.type] ?? null;
+          const SOCIAL_TYPES   = ['social_media_post', 'social_post_draft'];
+          const sample_content = SOCIAL_TYPES.includes(reco.type) ? reco.description : null;
           await this.prisma.userTodo.create({
             data: {
               iteration_id:   iterationId,
@@ -95,7 +97,7 @@ export class AgentActorService {
               title:          reco.description,
               action_text:    reco.description,
               platform,
-              sample_content: null,
+              sample_content,
               is_done:        false,
             },
           });

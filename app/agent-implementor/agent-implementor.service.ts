@@ -46,6 +46,23 @@ export class AgentImplementorService {
     return updated;
   }
 
+  async dismiss(taskId: string, user: RequestUser) {
+    const task = await this.prisma.agentTask.findUnique({
+      where: { id: taskId },
+      include: { iteration: { include: { client: { select: { tenant_id: true } } } } },
+    });
+    if (!task) throw new NotFoundException(`AgentTask ${taskId} not found`);
+    if (user.role !== 'super_admin' && task.iteration.client.tenant_id !== user.tenantId) {
+      throw new ForbiddenException('Access denied');
+    }
+    if (task.status !== 'pending') {
+      throw new BadRequestException(
+        `AgentTask ${taskId} is already "${task.status}" — only pending tasks can be dismissed`,
+      );
+    }
+    return this.prisma.agentTask.update({ where: { id: taskId }, data: { status: 'dismissed' } });
+  }
+
   async listTasks(iterationId: string, user: RequestUser) {
     const iteration = await this.prisma.promptIteration.findUnique({
       where: { id: iterationId },
