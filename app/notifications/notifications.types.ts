@@ -51,6 +51,9 @@ export enum NotificationType {
   AGGREGATOR_SCORE = 'aggregator_score',
   REVIEW_BACKLOG = 'review_backlog',
   PR_OPPORTUNITY = 'pr_opportunity',
+
+  // High (agent)
+  AGENT_TASK_FAILED = 'agent_task_failed',
 }
 
 /**
