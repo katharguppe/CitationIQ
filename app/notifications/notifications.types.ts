@@ -42,19 +42,17 @@ export enum NotificationType {
   PAYMENT_FAILED = 'payment_failed',
   PROMPT_FAILURE_RATE = 'prompt_failure_rate',
 
-  // High (4)
+  // High (5)
   COMMUNITY_THREAD = 'community_thread',
   CONTENT_DRAFT_READY = 'content_draft_ready',
   GAP_REPORT = 'gap_report',
   COMPETITOR_DOMAIN = 'competitor_domain',
+  AGENT_TASK_FAILED = 'agent_task_failed',
 
   // Medium (3)
   AGGREGATOR_SCORE = 'aggregator_score',
   REVIEW_BACKLOG = 'review_backlog',
   PR_OPPORTUNITY = 'pr_opportunity',
-
-  // High (5)
-  AGENT_TASK_FAILED = 'agent_task_failed',
 }
 
 /**
