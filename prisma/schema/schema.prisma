@@ -374,8 +374,9 @@ model Prompt {
   vertical        Vertical?       @relation(fields: [vertical_id], references: [id])
   tenant          Tenant?         @relation(fields: [tenant_id], references: [id])
   client          Client?         @relation(fields: [client_id], references: [id])
-  prompt_runs     PromptRun[]
-  content_outputs ContentOutput[]
+  prompt_runs        PromptRun[]
+  content_outputs    ContentOutput[]
+  agent_reco_results AgentRecoResult[]
 
   @@index([vertical_id])
   @@index([tenant_id])
@@ -427,8 +428,9 @@ model PromptIteration {
   completed_at     DateTime?
   status           String    @default("running")
 
-  client      Client      @relation(fields: [client_id], references: [id])
-  prompt_runs PromptRun[]
+  client             Client             @relation(fields: [client_id], references: [id])
+  prompt_runs        PromptRun[]
+  agent_reco_results AgentRecoResult[]
 
   @@index([client_id])
   @@index([client_id, iteration_number])
@@ -529,6 +531,9 @@ model AgentRecoResult {
   recommendations   Json     // { type, priority, description, effort, expected_impact }[]
   sentiment_summary String
   created_at        DateTime @default(now())
+
+  iteration PromptIteration @relation(fields: [iteration_id], references: [id])
+  prompt    Prompt          @relation(fields: [prompt_id], references: [id])
 
   @@unique([iteration_id, prompt_id])
   @@index([iteration_id])
