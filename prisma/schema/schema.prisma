@@ -316,6 +316,7 @@ model Client {
   pr_signals           PrSignal[]
   weekly_briefs        WeeklyBrief[]
   notifications        Notification[]
+  user_todos           UserTodo[]
 
   @@index([tenant_id])
   @@index([vertical_id])
@@ -431,6 +432,8 @@ model PromptIteration {
   client             Client             @relation(fields: [client_id], references: [id])
   prompt_runs        PromptRun[]
   agent_reco_results AgentRecoResult[]
+  agent_tasks        AgentTask[]
+  user_todos         UserTodo[]
 
   @@index([client_id])
   @@index([client_id, iteration_number])
@@ -538,6 +541,49 @@ model AgentRecoResult {
   @@unique([iteration_id, prompt_id])
   @@index([iteration_id])
   @@map("agent_reco_results")
+}
+
+// -------------------------------------------------
+// AGENT TASKS (auto-executable, picked up by TASK-017)
+// -------------------------------------------------
+
+model AgentTask {
+  id           String   @id @default(cuid())
+  iteration_id String
+  type         String   // content_generation | schema_update | social_post_draft
+  payload      Json
+  status       String   @default("pending")  // pending | running | done | failed
+  created_at   DateTime @default(now())
+
+  iteration PromptIteration @relation(fields: [iteration_id], references: [id])
+
+  @@index([iteration_id])
+  @@map("agent_tasks")
+}
+
+// -------------------------------------------------
+// USER TODOS (manual actions, displayed in TASK-018 UI)
+// -------------------------------------------------
+
+model UserTodo {
+  id             String   @id @default(cuid())
+  iteration_id   String
+  client_id      String
+  priority       Int      // 1 = high, 2 = medium, 3 = low
+  category       String   // social_media | pr | content | aggregator | other
+  title          String
+  action_text    String
+  platform       String?
+  sample_content String?
+  is_done        Boolean  @default(false)
+  created_at     DateTime @default(now())
+
+  iteration PromptIteration @relation(fields: [iteration_id], references: [id])
+  client    Client          @relation(fields: [client_id], references: [id])
+
+  @@index([iteration_id])
+  @@index([client_id])
+  @@map("user_todos")
 }
 
 // ─────────────────────────────────────────────
