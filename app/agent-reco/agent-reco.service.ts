@@ -110,7 +110,7 @@ export class AgentRecoService {
     const promptCount = [...new Set(runs.map(r => r.prompt_id))].length;
     this.logger.log(`Calling Groq for iteration ${iterationId} (${runs.length} runs, ${promptCount} prompts)`);
     const response = await this.groq.chat.completions.create({
-      model: 'llama3-70b-8192',
+      model: 'llama-3.3-70b-versatile',
       max_tokens: 8192,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
