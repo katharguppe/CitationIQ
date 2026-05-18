@@ -207,3 +207,42 @@ export interface UserTodo {
   is_done:        boolean;
   created_at:     string;
 }
+
+// ── Agent Report ──────────────────────────────────────────────────────────────
+
+export interface AgentReportIteration {
+  id:               string;
+  iteration_number: number;
+  started_at:       string;
+  status:           string;
+}
+
+export interface AgentReportSummary {
+  total_prompts:  number;
+  your_citations: number;
+  competitors:    { name: string; count: number }[];
+  engines:        string[];
+}
+
+export interface AgentReportSource {
+  url:                    string;
+  domain:                 string;
+  domain_authority_score: number | null;
+  has_faq_schema:         boolean;
+}
+
+export interface AgentReportTask {
+  id:      string;
+  type:    string;
+  status:  string;
+  payload: Record<string, unknown>;
+}
+
+export interface AgentReport {
+  iteration:            AgentReportIteration;
+  summary:              AgentReportSummary;
+  sources:              AgentReportSource[];
+  why_competitors_rank: string[];
+  agent_tasks:          AgentReportTask[];
+  user_todos:           UserTodo[];
+}
