@@ -1,5 +1,8 @@
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+// app/agent-reco/agent-reco.controller.ts
+
+import { Controller, Get, Param, Post, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RequestUser } from '../auth/jwt.strategy';
 import { AgentRecoService } from './agent-reco.service';
 
 @Controller('agent-reco')
@@ -8,12 +11,18 @@ export class AgentRecoController {
   constructor(private readonly agentRecoService: AgentRecoService) {}
 
   @Post(':iterationId')
-  runForIteration(@Param('iterationId') iterationId: string) {
-    return this.agentRecoService.runForIteration(iterationId);
+  runForIteration(
+    @Param('iterationId') iterationId: string,
+    @Request() req: { user: RequestUser },
+  ) {
+    return this.agentRecoService.runForIteration(iterationId, req.user);
   }
 
   @Get(':iterationId')
-  getForIteration(@Param('iterationId') iterationId: string) {
-    return this.agentRecoService.getForIteration(iterationId);
+  getForIteration(
+    @Param('iterationId') iterationId: string,
+    @Request() req: { user: RequestUser },
+  ) {
+    return this.agentRecoService.getForIteration(iterationId, req.user);
   }
 }

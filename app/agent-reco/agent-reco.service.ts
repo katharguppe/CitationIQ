@@ -1,7 +1,8 @@
 // app/agent-reco/agent-reco.service.ts
 
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
+import { RequestUser } from '../auth/jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecoPerPrompt } from './agent-reco.types';
 
@@ -28,13 +29,16 @@ export class AgentRecoService {
     this.anthropic = new Anthropic({ apiKey: process.env['ANTHROPIC_API_KEY'] });
   }
 
-  async runForIteration(iterationId: string): Promise<{ saved: number }> {
+  async runForIteration(iterationId: string, user: RequestUser): Promise<{ saved: number }> {
     // 1. Load iteration + client context
     const iteration = await this.prisma.promptIteration.findUnique({
       where: { id: iterationId },
       include: { client: { include: { vertical: true } } },
     });
     if (!iteration) throw new NotFoundException(`Iteration ${iterationId} not found`);
+    if (user.role !== 'super_admin' && iteration.client.tenant_id !== user.tenantId) {
+      throw new ForbiddenException('Access denied');
+    }
 
     // 2. Load all PromptRuns for this iteration
     const runs = await this.prisma.promptRun.findMany({
@@ -84,13 +88,16 @@ export class AgentRecoService {
     this.logger.log(`Calling Claude for iteration ${iterationId} (${runs.length} runs, ${[...new Set(runs.map(r => r.prompt_id))].length} prompts)`);
     const response = await this.anthropic.messages.create({
       model: 'claude-sonnet-4-6',
-      max_tokens: 4096,
+      max_tokens: 8192,
       messages: [
         { role: 'user', content: userMessage },
       ],
       system: SYSTEM_PROMPT,
     });
 
+    if (response.stop_reason === 'max_tokens') {
+      this.logger.warn(`Claude response truncated at max_tokens for iteration ${iterationId} — JSON parse may fail`);
+    }
     const rawText = response.content
       .filter((c) => c.type === 'text')
       .map((c) => (c as { type: 'text'; text: string }).text)
@@ -135,7 +142,15 @@ export class AgentRecoService {
     return { saved };
   }
 
-  async getForIteration(iterationId: string) {
+  async getForIteration(iterationId: string, user: RequestUser) {
+    const iteration = await this.prisma.promptIteration.findUnique({
+      where: { id: iterationId },
+      select: { client: { select: { tenant_id: true } } },
+    });
+    if (!iteration) throw new NotFoundException(`Iteration ${iterationId} not found`);
+    if (user.role !== 'super_admin' && iteration.client.tenant_id !== user.tenantId) {
+      throw new ForbiddenException('Access denied');
+    }
     return this.prisma.agentRecoResult.findMany({
       where: { iteration_id: iterationId },
       orderBy: { created_at: 'asc' },
