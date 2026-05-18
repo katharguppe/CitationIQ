@@ -1,5 +1,5 @@
 // app/agent-implementor/agent-implementor.controller.ts
-import { Controller, Get, Param, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, Post, Query, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RequestUser } from '../auth/jwt.strategy';
 import { AgentImplementorService } from './agent-implementor.service';
@@ -22,6 +22,7 @@ export class AgentImplementorController {
     @Query('iterationId') iterationId: string,
     @Request() req: { user: RequestUser },
   ) {
+    if (!iterationId) throw new BadRequestException('iterationId query param is required');
     return this.service.listTasks(iterationId, req.user);
   }
 }
