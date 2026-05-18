@@ -516,6 +516,26 @@ model GapReport {
 }
 
 // ─────────────────────────────────────────────
+// AGENT RECO RESULTS
+// ─────────────────────────────────────────────
+
+model AgentRecoResult {
+  id                String   @id @default(cuid())
+  iteration_id      String
+  prompt_id         String
+  competitors_found Json     // String[]
+  why_they_rank     Json     // String[]
+  why_we_are_low    Json     // String[]
+  recommendations   Json     // { type, priority, description, effort, expected_impact }[]
+  sentiment_summary String
+  created_at        DateTime @default(now())
+
+  @@unique([iteration_id, prompt_id])
+  @@index([iteration_id])
+  @@map("agent_reco_results")
+}
+
+// ─────────────────────────────────────────────
 // CONTENT OUTPUTS
 // ─────────────────────────────────────────────
 
