@@ -36,12 +36,12 @@ export class AgentImplementorService {
       );
     }
 
+    await this.queue.add('execute', { taskId }, { attempts: 1 });
+
     const updated = await this.prisma.agentTask.update({
       where: { id: taskId },
       data: { status: 'running' },
     });
-
-    await this.queue.add('execute', { taskId });
     this.logger.log(`AgentTask ${taskId} approved and enqueued`);
     return updated;
   }

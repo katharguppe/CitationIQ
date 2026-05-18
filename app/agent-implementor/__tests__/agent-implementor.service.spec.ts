@@ -54,7 +54,7 @@ describe('AgentImplementorService', () => {
         where: { id: 'task1' },
         data: { status: 'running' },
       });
-      expect(mockQueue.add).toHaveBeenCalledWith('execute', { taskId: 'task1' });
+      expect(mockQueue.add).toHaveBeenCalledWith('execute', { taskId: 'task1' }, { attempts: 1 });
       expect(result.status).toBe('running');
     });
 

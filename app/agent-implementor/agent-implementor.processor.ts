@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ContentAgentService } from '../content-agent/content-agent.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationSeverity, NotificationType } from '../notifications/notifications.types';
-import { AGENT_TASKS_QUEUE } from './agent-implementor.constants';
+import { AGENT_HAIKU_MODEL, AGENT_TASKS_QUEUE } from './agent-implementor.constants';
 
 interface AgentJobData {
   taskId: string;
@@ -125,18 +125,18 @@ export class AgentImplementorProcessor {
     vertical: { name: string; slug: string };
   }): Promise<Record<string, string>> {
     const response = await this.anthropic.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+      model: AGENT_HAIKU_MODEL,
       max_tokens: 1024,
       messages: [
         {
           role: 'user',
           content: `Generate a JSON-LD schema markup for the following business. Return only the raw JSON object, no markdown fences.
 
-Business name: ${client.brand_name}
-Legal name: ${client.name}
-City: ${client.city}
-State: ${client.state}
-Website: ${client.website_url}
+Business name: ${client.brand_name || 'Unknown'}
+Legal name: ${client.name || 'Unknown'}
+City: ${client.city || 'Unknown'}
+State: ${client.state || 'Unknown'}
+Website: ${client.website_url || ''}
 Industry: ${client.vertical.name}
 
 Use @type LocalBusiness (or the most specific subtype). Include name, url, address, and areaServed.`,
@@ -154,17 +154,17 @@ Use @type LocalBusiness (or the most specific subtype). Include name, url, addre
   ): Promise<Record<string, string>> {
     const [linkedinRes, twitterRes] = await Promise.all([
       this.anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 256,
+        model: AGENT_HAIKU_MODEL,
+        max_tokens: 512,
         messages: [
           {
             role: 'user',
-            content: `Write a professional LinkedIn post for ${brandName} about: ${description}. Maximum 300 characters. Return only the post text, no quotes or labels.`,
+            content: `Write a professional LinkedIn post for ${brandName} about: ${description}. Maximum 3000 characters (~150 words). Return only the post text, no quotes or labels.`,
           },
         ],
       }),
       this.anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001',
+        model: AGENT_HAIKU_MODEL,
         max_tokens: 128,
         messages: [
           {

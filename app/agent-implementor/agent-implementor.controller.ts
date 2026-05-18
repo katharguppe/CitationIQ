@@ -1,11 +1,15 @@
 // app/agent-implementor/agent-implementor.controller.ts
 import { BadRequestException, Controller, Get, Param, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
 import { RequestUser } from '../auth/jwt.strategy';
 import { AgentImplementorService } from './agent-implementor.service';
 
 @Controller('agent-implementor')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.super_admin, UserRole.tenant_admin, UserRole.client_manager)
 export class AgentImplementorController {
   constructor(private readonly service: AgentImplementorService) {}
 
