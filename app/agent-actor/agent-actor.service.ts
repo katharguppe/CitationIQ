@@ -31,7 +31,22 @@ export class AgentActorService {
     if (user.role !== 'super_admin' && iteration.client.tenant_id !== user.tenantId) {
       throw new ForbiddenException('Access denied');
     }
+    return this.runClassification(iterationId);
+  }
 
+  async classifyIterationInternal(iterationId: string): Promise<{ agent_tasks: number; user_todos: number }> {
+    const exists = await this.prisma.promptIteration.findUnique({
+      where: { id: iterationId },
+      select: { id: true },
+    });
+    if (!exists) {
+      this.logger.warn(`classifyIterationInternal: iteration ${iterationId} not found`);
+      return { agent_tasks: 0, user_todos: 0 };
+    }
+    return this.runClassification(iterationId);
+  }
+
+  private async runClassification(iterationId: string): Promise<{ agent_tasks: number; user_todos: number }> {
     // Idempotency guard
     const [existingTasks, existingTodos] = await Promise.all([
       this.prisma.agentTask.count({ where: { iteration_id: iterationId } }),
@@ -41,6 +56,12 @@ export class AgentActorService {
       this.logger.log(`Iteration ${iterationId} already classified — skipping`);
       return { agent_tasks: existingTasks, user_todos: existingTodos };
     }
+
+    const iterationRow = await this.prisma.promptIteration.findUnique({
+      where: { id: iterationId },
+      select: { client_id: true },
+    });
+    const clientId = iterationRow?.client_id ?? '';
 
     const recoResults = await this.prisma.agentRecoResult.findMany({
       where: { iteration_id: iterationId },
@@ -68,7 +89,7 @@ export class AgentActorService {
           await this.prisma.userTodo.create({
             data: {
               iteration_id:   iterationId,
-              client_id:      iteration.client_id,
+              client_id:      clientId,
               priority:       reco.priority,
               category,
               title:          reco.description,

@@ -4,6 +4,7 @@ import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nest
 import Anthropic from '@anthropic-ai/sdk';
 import { RequestUser } from '../auth/jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
+import { AgentActorService } from '../agent-actor/agent-actor.service';
 import { RecoPerPrompt } from './agent-reco.types';
 
 const SYSTEM_PROMPT = `You are a competitive intelligence analyst for AI engine optimisation (AEO).
@@ -25,12 +26,14 @@ export class AgentRecoService {
   private readonly logger = new Logger(AgentRecoService.name);
   private readonly anthropic: Anthropic;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly agentActor: AgentActorService,
+  ) {
     this.anthropic = new Anthropic({ apiKey: process.env['ANTHROPIC_API_KEY'] });
   }
 
   async runForIteration(iterationId: string, user: RequestUser): Promise<{ saved: number }> {
-    // 1. Load iteration + client context
     const iteration = await this.prisma.promptIteration.findUnique({
       where: { id: iterationId },
       include: { client: { include: { vertical: true } } },
@@ -39,6 +42,25 @@ export class AgentRecoService {
     if (user.role !== 'super_admin' && iteration.client.tenant_id !== user.tenantId) {
       throw new ForbiddenException('Access denied');
     }
+    return this.runAnalysis(iterationId, iteration);
+  }
+
+  async runForIterationInternal(iterationId: string): Promise<{ saved: number }> {
+    const iteration = await this.prisma.promptIteration.findUnique({
+      where: { id: iterationId },
+      include: { client: { include: { vertical: true } } },
+    });
+    if (!iteration) {
+      this.logger.warn(`runForIterationInternal: iteration ${iterationId} not found`);
+      return { saved: 0 };
+    }
+    return this.runAnalysis(iterationId, iteration);
+  }
+
+  private async runAnalysis(
+    iterationId: string,
+    iteration: { client_id?: string; client: { brand_name: string; vertical: { name: string } | null } },
+  ): Promise<{ saved: number }> {
 
     // 2. Load all PromptRuns for this iteration
     const runs = await this.prisma.promptRun.findMany({
@@ -139,6 +161,12 @@ export class AgentRecoService {
     }
 
     this.logger.log(`Saved ${saved} AgentRecoResult rows for iteration ${iterationId}`);
+
+    // 9. Trigger agent-actor classification (fire-and-forget, non-blocking)
+    this.agentActor.classifyIterationInternal(iterationId).catch((err: Error) =>
+      this.logger.error(`agent-actor classification failed for ${iterationId}: ${err.message}`),
+    );
+
     return { saved };
   }
 

@@ -3,6 +3,7 @@ import { PromptIteration } from '@prisma/client';
 import Redis from 'ioredis';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PE_REDIS } from '../prompt-engine.constants';
+import { AgentRecoService } from '../../agent-reco/agent-reco.service';
 
 const COUNTER_TTL = 7200; // 2 hours
 
@@ -13,6 +14,7 @@ export class IterationService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(PE_REDIS) private readonly redis: Redis,
+    private readonly agentReco: AgentRecoService,
   ) {}
 
   async create(clientId: string): Promise<PromptIteration> {
@@ -51,10 +53,8 @@ export class IterationService {
       data: { status: 'completed', completed_at: new Date() },
     });
 
-    const port = process.env['PORT'] ?? 3000;
-    fetch(`http://localhost:${port}/agent-reco/${iterationId}`, { method: 'POST' })
-      .catch((err: Error) =>
-        this.logger.warn(`agent-reco POST failed for ${iterationId}: ${err.message}`),
-      );
+    this.agentReco.runForIterationInternal(iterationId).catch((err: Error) =>
+      this.logger.warn(`agent-reco failed for ${iterationId}: ${err.message}`),
+    );
   }
 }
