@@ -1,7 +1,7 @@
 // app/agent-reco/agent-reco.service.ts
 
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import Anthropic from '@anthropic-ai/sdk';
+import Groq from 'groq-sdk';
 import { RequestUser } from '../auth/jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { AgentActorService } from '../agent-actor/agent-actor.service';
@@ -24,13 +24,13 @@ Each element must have exactly these fields:
 @Injectable()
 export class AgentRecoService {
   private readonly logger = new Logger(AgentRecoService.name);
-  private readonly anthropic: Anthropic;
+  private readonly groq: Groq;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly agentActor: AgentActorService,
   ) {
-    this.anthropic = new Anthropic({ apiKey: process.env['ANTHROPIC_API_KEY'] });
+    this.groq = new Groq({ apiKey: process.env['GROQ_API_KEY'] });
   }
 
   async runForIteration(iterationId: string, user: RequestUser): Promise<{ saved: number }> {
@@ -106,24 +106,19 @@ export class AgentRecoService {
     // 6. Build Claude prompt
     const userMessage = this.buildUserMessage(iteration, runs, brandMentions, citationSources, gapReport);
 
-    // 7. Call Claude Sonnet
-    this.logger.log(`Calling Claude for iteration ${iterationId} (${runs.length} runs, ${[...new Set(runs.map(r => r.prompt_id))].length} prompts)`);
-    const response = await this.anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
+    // 7. Call Groq for analysis
+    const promptCount = [...new Set(runs.map(r => r.prompt_id))].length;
+    this.logger.log(`Calling Groq for iteration ${iterationId} (${runs.length} runs, ${promptCount} prompts)`);
+    const response = await this.groq.chat.completions.create({
+      model: 'llama3-70b-8192',
       max_tokens: 8192,
       messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userMessage },
       ],
-      system: SYSTEM_PROMPT,
     });
 
-    if (response.stop_reason === 'max_tokens') {
-      this.logger.warn(`Claude response truncated at max_tokens for iteration ${iterationId} — JSON parse may fail`);
-    }
-    const rawText = response.content
-      .filter((c) => c.type === 'text')
-      .map((c) => (c as { type: 'text'; text: string }).text)
-      .join('');
+    const rawText = response.choices[0]?.message?.content ?? '';
 
     let recoList: RecoPerPrompt[];
     try {
@@ -205,7 +200,10 @@ export class AgentRecoService {
     const promptSections = [...byPrompt.entries()]
       .map(([promptId, promptRuns]) => {
         const answers = promptRuns
-          .map((r) => `  [${r.engine}]: ${r.raw_response ?? '(no response)'}`)
+          .map((r) => {
+            const text = r.raw_response ?? '(no response)';
+            return `  [${r.engine}]: ${text.slice(0, 400)}`;
+          })
           .join('\n');
         const mentions = brandMentions
           .filter((m) => promptRuns.some((r) => r.id === m.run_id))

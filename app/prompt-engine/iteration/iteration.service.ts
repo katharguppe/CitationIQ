@@ -30,28 +30,29 @@ export class IterationService {
   }
 
   async setCounter(clientId: string, iterationId: string, total: number): Promise<void> {
+    // keyed by iterationId so multiple iterations for same client don't collide
+    await this.redis.set(`iter:${iterationId}:remaining`, total, 'EX', COUNTER_TTL);
+    // keep clientId→iterationId mapping for legacy compatibility
     await this.redis.set(`iteration:${clientId}:current`, iterationId, 'EX', COUNTER_TTL);
-    await this.redis.set(`iteration:${clientId}:remaining`, total, 'EX', COUNTER_TTL);
   }
 
   async tick(clientId: string, iterationId: string): Promise<void> {
-    const remaining = await this.redis.decr(`iteration:${clientId}:remaining`);
+    const remaining = await this.redis.decr(`iter:${iterationId}:remaining`);
     if (remaining <= 0) {
-      await this.complete(iterationId, clientId);
+      await this.complete(iterationId);
     }
   }
 
-  async complete(iterationId: string, clientId: string): Promise<void> {
-    const deleted = await this.redis.del(
-      `iteration:${clientId}:current`,
-      `iteration:${clientId}:remaining`,
-    );
-    if (deleted === 0) return; // concurrent tick already completed this iteration
+  async complete(iterationId: string): Promise<void> {
+    const deleted = await this.redis.del(`iter:${iterationId}:remaining`);
+    if (deleted === 0) return; // another tick already completed this iteration
 
     await this.prisma.promptIteration.update({
       where: { id: iterationId },
       data: { status: 'completed', completed_at: new Date() },
     });
+
+    this.logger.log(`Iteration ${iterationId} completed — triggering agent-reco`);
 
     this.agentReco.runForIterationInternal(iterationId).catch((err: Error) =>
       this.logger.warn(`agent-reco failed for ${iterationId}: ${err.message}`),

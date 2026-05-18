@@ -123,7 +123,7 @@ describe('IterationService', () => {
       mockPrisma.promptIteration.update.mockResolvedValue({});
       mockRedis.del.mockResolvedValue(2);
 
-      await service.complete('iter1', 'c1');
+      await service.complete('iter1');
 
       expect(mockPrisma.promptIteration.update).toHaveBeenCalledWith({
         where: { id: 'iter1' },
@@ -135,7 +135,7 @@ describe('IterationService', () => {
       mockPrisma.promptIteration.update.mockResolvedValue({});
       mockRedis.del.mockResolvedValue(2);
 
-      await service.complete('iter1', 'c1');
+      await service.complete('iter1');
 
       expect(mockRedis.del).toHaveBeenCalledWith(
         'iteration:c1:current',
@@ -146,7 +146,7 @@ describe('IterationService', () => {
     it('does not call DB update when Redis keys already deleted (idempotency guard)', async () => {
       mockRedis.del.mockResolvedValue(0);
 
-      await service.complete('iter1', 'c1');
+      await service.complete('iter1');
 
       expect(mockPrisma.promptIteration.update).not.toHaveBeenCalled();
     });
@@ -156,7 +156,7 @@ describe('IterationService', () => {
       mockRedis.del.mockResolvedValue(2);
       global.fetch = jest.fn().mockRejectedValue(new Error('network error'));
 
-      await expect(service.complete('iter1', 'c1')).resolves.not.toThrow();
+      await expect(service.complete('iter1')).resolves.not.toThrow();
     });
   });
 });
