@@ -553,6 +553,7 @@ model AgentTask {
   type         String   // content_generation | schema_update | social_post_draft
   payload      Json
   status       String   @default("pending")  // pending | running | done | failed
+  output       Json?
   created_at   DateTime @default(now())
 
   iteration PromptIteration @relation(fields: [iteration_id], references: [id])
