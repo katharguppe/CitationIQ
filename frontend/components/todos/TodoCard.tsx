@@ -25,11 +25,11 @@ export default function TodoCard({ todo, onDone }: Props) {
   async function handleDone() {
     setLoading(true);
     try {
-      await fetch(`/api/agent-actor/todos/${todo.id}/complete`, { method: 'PATCH' });
+      const r = await fetch(`/api/agent-actor/todos/${todo.id}/complete`, { method: 'PATCH' });
+      if (r.ok) onDone(todo.id);
     } finally {
       setLoading(false);
     }
-    onDone(todo.id);
   }
 
   async function handleCopy() {

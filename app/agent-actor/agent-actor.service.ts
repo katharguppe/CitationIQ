@@ -97,7 +97,7 @@ export class AgentActorService {
       throw new ForbiddenException('Access denied');
     }
     return this.prisma.userTodo.findMany({
-      where:   { client_id: clientId },
+      where:   { client_id: clientId, is_done: false },
       orderBy: [{ priority: 'asc' }, { created_at: 'desc' }],
     });
   }
