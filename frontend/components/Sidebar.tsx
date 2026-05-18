@@ -16,6 +16,7 @@ import {
   FileText,
   Stethoscope,
   Globe,
+  CheckSquare,
   LogOut,
 } from 'lucide-react';
 
@@ -30,6 +31,7 @@ const sections = [
   { href: 'content',        label: 'Content',             icon: FileText    },
   { href: 'diagnostics',    label: 'Diagnostics',         icon: Stethoscope },
   { href: 'offsite',        label: 'Off-Site Builder',    icon: Globe       },
+  { href: 'todos',          label: 'Action Items',        icon: CheckSquare },
 ];
 
 interface SidebarProps {
