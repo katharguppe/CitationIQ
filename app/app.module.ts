@@ -29,6 +29,7 @@ import { AdminModule } from './admin/admin.module';
 import { AgentRecoModule } from './agent-reco/agent-reco.module';
 import { AgentActorModule } from './agent-actor/agent-actor.module';
 import { AgentImplementorModule } from './agent-implementor/agent-implementor.module';
+import { AgentReportModule } from './agent-report/agent-report.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { AgentImplementorModule } from './agent-implementor/agent-implementor.mo
     AgentRecoModule,
     AgentActorModule,
     AgentImplementorModule,
+    AgentReportModule,
   ],
   providers: [
     BillingGuard,
