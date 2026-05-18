@@ -2,9 +2,6 @@
 
 import { useState } from 'react';
 import { CheckCircle, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { UserTodo } from '@/lib/types';
 
@@ -21,9 +18,9 @@ interface Props {
 }
 
 export default function TodoCard({ todo, onDone }: Props) {
-  const [expanded, setExpanded]   = useState(false);
-  const [copied, setCopied]       = useState(false);
-  const [loading, setLoading]     = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied]     = useState(false);
+  const [loading, setLoading]   = useState(false);
 
   async function handleDone() {
     setLoading(true);
@@ -43,64 +40,58 @@ export default function TodoCard({ todo, onDone }: Props) {
   }
 
   return (
-    <Card className="border border-slate-200 shadow-none">
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2 flex-1 min-w-0">
-            <Badge className={cn('shrink-0 text-xs font-medium', PRIORITY_COLOR[todo.priority])}>
-              {PRIORITY_LABEL[todo.priority]}
-            </Badge>
-            {todo.platform && (
-              <Badge className="shrink-0 text-xs bg-blue-50 text-blue-700">
-                {todo.platform}
-              </Badge>
-            )}
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-900 leading-snug">{todo.title}</p>
-              <p className="text-xs text-slate-500 mt-0.5">{todo.action_text}</p>
-            </div>
+    <div className="border border-slate-200 rounded-lg p-4 bg-white">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2 flex-1 min-w-0">
+          <span className={cn('shrink-0 text-xs font-medium px-2 py-0.5 rounded-full', PRIORITY_COLOR[todo.priority])}>
+            {PRIORITY_LABEL[todo.priority]}
+          </span>
+          {todo.platform && (
+            <span className="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+              {todo.platform}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-900 leading-snug">{todo.title}</p>
+            <p className="text-xs text-slate-500 mt-0.5">{todo.action_text}</p>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={loading}
-            onClick={handleDone}
-            className="shrink-0 text-xs"
-          >
-            <CheckCircle size={13} className="mr-1" />
-            {loading ? 'Saving…' : 'Mark done'}
-          </Button>
         </div>
+        <button
+          disabled={loading}
+          onClick={handleDone}
+          className="shrink-0 flex items-center gap-1 text-xs px-3 py-1.5 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+        >
+          <CheckCircle size={13} />
+          {loading ? 'Saving…' : 'Mark done'}
+        </button>
+      </div>
 
-        {todo.sample_content && (
-          <div className="mt-3">
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
-            >
-              {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-              {expanded ? 'Hide sample content' : 'Show sample content'}
-            </button>
+      {todo.sample_content && (
+        <div className="mt-3">
+          <button
+            onClick={() => setExpanded(!expanded)}
+            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+          >
+            {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            {expanded ? 'Hide sample content' : 'Show sample content'}
+          </button>
 
-            {expanded && (
-              <div className="mt-2 relative">
-                <pre className="text-xs bg-slate-50 border border-slate-200 rounded p-3 whitespace-pre-wrap text-slate-700 font-mono">
-                  {todo.sample_content}
-                </pre>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={handleCopy}
-                  className="absolute top-2 right-2 text-xs h-6 px-2"
-                >
-                  {copied ? <Check size={12} className="mr-1 text-green-600" /> : <Copy size={12} className="mr-1" />}
-                  {copied ? 'Copied' : 'Copy'}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          {expanded && (
+            <div className="mt-2 relative">
+              <pre className="text-xs bg-slate-50 border border-slate-200 rounded p-3 whitespace-pre-wrap text-slate-700 font-mono">
+                {todo.sample_content}
+              </pre>
+              <button
+                onClick={handleCopy}
+                className="absolute top-2 right-2 flex items-center gap-1 text-xs px-2 py-1 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+              >
+                {copied ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
