@@ -32,7 +32,7 @@ export default async function ReportPage({ params }: { params: { clientId: strin
           <p className="text-sm">No agent runs yet — run prompts to generate a report</p>
         </div>
       ) : (
-        <ReportClient report={report} clientId={params.clientId} />
+        <ReportClient report={report} />
       )}
     </div>
   );

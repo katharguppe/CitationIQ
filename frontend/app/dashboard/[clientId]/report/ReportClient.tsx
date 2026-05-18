@@ -47,10 +47,9 @@ function EmptyState({ message }: { message: string }) {
 
 interface Props {
   report: AgentReport;
-  clientId: string;
 }
 
-export default function ReportClient({ report, clientId }: Props) {
+export default function ReportClient({ report }: Props) {
   const [tasks, setTasks]         = useState<AgentReportTask[]>(report.agent_tasks);
   const [todos, setTodos]         = useState<UserTodo[]>(report.user_todos);
   const [approving, setApproving] = useState<string | null>(null);
@@ -59,7 +58,9 @@ export default function ReportClient({ report, clientId }: Props) {
     setApproving(taskId);
     try {
       const r = await fetch(`/api/agent-implementor/tasks/${taskId}/approve`, { method: 'POST' });
-      if (r.ok) {
+      if (!r.ok) {
+        window.alert('Failed to approve task. Please try again.');
+      } else {
         setTasks(prev =>
           prev.map(t => t.id === taskId ? { ...t, status: 'running' } : t)
         );

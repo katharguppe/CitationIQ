@@ -26,9 +26,9 @@ export interface AgentReportResponse {
     id:      string;
     type:    string;
     status:  string;
-    payload: any;
+    payload: unknown;
   }[];
-  user_todos: object[];
+  user_todos: { id: string; iteration_id: string; client_id: string; priority: number; category: string; title: string; action_text: string; platform: string | null; sample_content: string | null; is_done: boolean; created_at: Date }[];
 }
 
 @Injectable()

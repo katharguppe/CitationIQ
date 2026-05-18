@@ -94,7 +94,7 @@ describe('AgentReportService', () => {
     expect(report.summary.total_prompts).toBe(2);
     expect(report.summary.engines).toEqual(expect.arrayContaining(['chatgpt', 'perplexity']));
     expect(report.why_competitors_rank).toContain('Better FAQ schema');
-    expect(report.why_competitors_rank).toHaveLength(3); // deduped: 3 raw entries across 2 results → 3 unique
+    expect(report.why_competitors_rank).toHaveLength(3); // deduped: 4 raw entries (2+2), 3 unique after dedup
     expect(report.agent_tasks).toHaveLength(1);
   });
 });
