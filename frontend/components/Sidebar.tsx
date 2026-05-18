@@ -17,6 +17,7 @@ import {
   Stethoscope,
   Globe,
   CheckSquare,
+  ClipboardList,
   LogOut,
 } from 'lucide-react';
 
@@ -31,7 +32,8 @@ const sections = [
   { href: 'content',        label: 'Content',             icon: FileText    },
   { href: 'diagnostics',    label: 'Diagnostics',         icon: Stethoscope },
   { href: 'offsite',        label: 'Off-Site Builder',    icon: Globe       },
-  { href: 'todos',          label: 'Action Items',        icon: CheckSquare },
+  { href: 'todos',          label: 'Action Items',        icon: CheckSquare  },
+  { href: 'report',         label: 'Agent Report',        icon: ClipboardList },
 ];
 
 interface SidebarProps {
