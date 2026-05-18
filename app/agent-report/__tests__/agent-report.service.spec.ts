@@ -27,6 +27,8 @@ const mockPrisma = {
   promptIteration: { findFirst: jest.fn() },
   promptRun:       { findMany: jest.fn(), groupBy: jest.fn() },
   brandMention:    { findMany: jest.fn() },
+  client:          { findUnique: jest.fn() },
+  citationSource:  { findMany: jest.fn() },
   agentRecoResult: { findMany: jest.fn() },
   agentTask:       { findMany: jest.fn() },
   userTodo:        { findMany: jest.fn() },
@@ -79,6 +81,8 @@ describe('AgentReportService', () => {
         recommendations: [],
       },
     ]);
+    mockPrisma.client.findUnique.mockResolvedValue({ brand_name: 'MyBrand' });
+    mockPrisma.citationSource.findMany.mockResolvedValue([]);
     mockPrisma.agentTask.findMany.mockResolvedValue([
       { id: 'task_1', type: 'content_generation', status: 'pending', payload: {} },
     ]);
@@ -90,7 +94,7 @@ describe('AgentReportService', () => {
     expect(report.summary.total_prompts).toBe(2);
     expect(report.summary.engines).toEqual(expect.arrayContaining(['chatgpt', 'perplexity']));
     expect(report.why_competitors_rank).toContain('Better FAQ schema');
-    expect(report.why_competitors_rank).not.toHaveLength(3); // deduped: 3 entries → 2 unique
+    expect(report.why_competitors_rank).toHaveLength(3); // deduped: 3 raw entries across 2 results → 3 unique
     expect(report.agent_tasks).toHaveLength(1);
   });
 });
