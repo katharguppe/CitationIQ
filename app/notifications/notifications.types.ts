@@ -22,11 +22,12 @@ export enum NotificationSeverity {
  * - PAYMENT_FAILED: Payment failed during subscription renewal
  * - PROMPT_FAILURE_RATE: Prompt run failure rate >20% in 1h window
  *
- * HIGH (4 types):
+ * HIGH (5 types):
  * - COMMUNITY_THREAD: New community thread mentioning client with AI citation
  * - CONTENT_DRAFT_READY: Content draft generated and awaiting review
  * - GAP_REPORT: New gap report generated
  * - COMPETITOR_DOMAIN: New competitor citation source domain found
+ * - AGENT_TASK_FAILED: Agent task execution failed
  *
  * MEDIUM (3 types):
  * - AGGREGATOR_SCORE: Aggregator score drops below 60
@@ -52,7 +53,7 @@ export enum NotificationType {
   REVIEW_BACKLOG = 'review_backlog',
   PR_OPPORTUNITY = 'pr_opportunity',
 
-  // High (agent)
+  // High (5)
   AGENT_TASK_FAILED = 'agent_task_failed',
 }
 
