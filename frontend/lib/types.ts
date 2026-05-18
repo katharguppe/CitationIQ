@@ -188,3 +188,22 @@ export interface GapReport {
   top_cited_domain: string | null;
   created_at: string;
 }
+
+// ── Agent — User Todo ────────────────────────────────────────────────────────
+
+export type TodoCategory = 'social_media' | 'pr' | 'content' | 'aggregator' | 'other';
+export type TodoPriority = 1 | 2 | 3;
+
+export interface UserTodo {
+  id:             string;
+  iteration_id:   string;
+  client_id:      string;
+  priority:       TodoPriority;
+  category:       TodoCategory;
+  title:          string;
+  action_text:    string;
+  platform:       string | null;
+  sample_content: string | null;
+  is_done:        boolean;
+  created_at:     string;
+}
