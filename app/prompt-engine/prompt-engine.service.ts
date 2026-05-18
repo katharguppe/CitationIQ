@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PromptRunQueueService } from './queue/prompt-run.queue';
 import { CostTrackerService } from './cost/cost-tracker.service';
 import { TriggerRunDto } from './dto/trigger-run.dto';
+import { IterationService } from './iteration/iteration.service';
 
 const DEFAULT_ENGINES: AiEngine[] = [
   AiEngine.chatgpt,
@@ -24,6 +25,7 @@ export class PromptEngineService {
     private readonly queue: PromptRunQueueService,
     private readonly costTracker: CostTrackerService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly iterationService: IterationService,
   ) {}
 
   async triggerClientRun(clientId: string, user: RequestUser): Promise<{ enqueued: number; runIds: string[] }> {
@@ -56,6 +58,38 @@ export class PromptEngineService {
     await this.checkFailureRate(clientId, client.tenant_id);
 
     return { enqueued: allRunIds.length, runIds: allRunIds };
+  }
+
+  async runAgentIteration(clientId: string, user: RequestUser): Promise<{ iteration_id: string; enqueued: number }> {
+    const client = await this.prisma.client.findFirst({
+      where: {
+        id: clientId,
+        is_active: true,
+        deleted_at: null,
+        ...(user.role !== 'super_admin' ? { tenant_id: user.tenantId } : {}),
+      },
+    });
+    if (!client) throw new NotFoundException('Client not found');
+
+    const agentPrompts = await this.prisma.prompt.findMany({
+      where: { client_id: clientId, source: 'agent', is_active: true },
+      select: { id: true },
+    });
+
+    if (agentPrompts.length === 0) {
+      throw new NotFoundException('No agent prompts found for this client. Generate agent prompts first.');
+    }
+
+    const iteration = await this.iterationService.create(clientId);
+    const promptIds = agentPrompts.map(p => p.id);
+    const total = promptIds.length * DEFAULT_ENGINES.length;
+
+    await this.iterationService.setCounter(clientId, iteration.id, total);
+    await this.queue.enqueueAgentBatch(clientId, client.tenant_id, promptIds, DEFAULT_ENGINES, iteration.id);
+
+    this.logger.log(`[Manual] Iteration ${iteration.iteration_number} created for client ${clientId} (${total} runs)`);
+
+    return { iteration_id: iteration.id, enqueued: total };
   }
 
   async triggerRun(dto: TriggerRunDto, user: RequestUser): Promise<{ runIds: string[] }> {

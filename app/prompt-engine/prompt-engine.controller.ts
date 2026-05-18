@@ -29,6 +29,12 @@ export class PromptEngineController {
     return this.service.triggerClientRun(clientId, req.user as RequestUser);
   }
 
+  @Post('clients/:clientId/run-agent')
+  @Roles(UserRole.super_admin, UserRole.tenant_admin)
+  runAgentIteration(@Param('clientId') clientId: string, @Req() req: Request) {
+    return this.service.runAgentIteration(clientId, req.user as RequestUser);
+  }
+
   @Post('run')
   @Roles(UserRole.super_admin, UserRole.tenant_admin)
   trigger(@Body() dto: TriggerRunDto, @Req() req: Request) {
