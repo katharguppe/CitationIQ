@@ -176,6 +176,19 @@ describe('AgentRecoService', () => {
     await expect(service.runForIteration(ITERATION_ID)).resolves.not.toThrow();
   });
 
+  it('throws when Claude returns non-JSON response', async () => {
+    mockPrisma.promptIteration.findUnique.mockResolvedValue(mockIteration);
+    mockPrisma.promptRun.findMany.mockResolvedValue(mockPromptRuns);
+    mockPrisma.brandMention.findMany.mockResolvedValue(mockBrandMentions);
+    mockPrisma.citationSource.findMany.mockResolvedValue(mockCitationSources);
+    mockPrisma.gapReport.findFirst.mockResolvedValue(mockGapReport);
+    anthropicInstance.messages.create.mockResolvedValue({
+      content: [{ type: 'text', text: 'Sorry, I cannot help with that.' }],
+    });
+
+    await expect(service.runForIteration(ITERATION_ID)).rejects.toThrow('Claude response was not valid JSON');
+  });
+
   it('throws when Claude API call fails', async () => {
     mockPrisma.promptIteration.findUnique.mockResolvedValue(mockIteration);
     mockPrisma.promptRun.findMany.mockResolvedValue(mockPromptRuns);

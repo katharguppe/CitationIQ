@@ -96,7 +96,16 @@ export class AgentRecoService {
       .map((c) => (c as { type: 'text'; text: string }).text)
       .join('');
 
-    const recoList: RecoPerPrompt[] = JSON.parse(rawText);
+    let recoList: RecoPerPrompt[];
+    try {
+      recoList = JSON.parse(rawText);
+    } catch {
+      this.logger.error(`Claude returned non-JSON for iteration ${iterationId}: ${rawText.slice(0, 200)}`);
+      throw new Error(`Claude response was not valid JSON`);
+    }
+    if (!Array.isArray(recoList)) {
+      throw new Error(`Claude response was not a JSON array`);
+    }
 
     // 8. Save results — idempotent
     let saved = 0;
