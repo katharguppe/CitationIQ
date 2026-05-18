@@ -26,6 +26,7 @@ import { BillingGuard } from './billing/billing.guard';
 import { PlanEnforcementService } from './billing/plan-enforcement.service';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AdminModule } from './admin/admin.module';
+import { AgentRecoModule } from './agent-reco/agent-reco.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { AdminModule } from './admin/admin.module';
     BillingModule,
     NotificationsModule,
     AdminModule,
+    AgentRecoModule,
   ],
   providers: [
     BillingGuard,
