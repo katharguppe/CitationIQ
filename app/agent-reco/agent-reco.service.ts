@@ -103,15 +103,14 @@ export class AgentRecoService {
       select: { plain_english_summary: true, recommended_actions: true },
     });
 
-    // 6. Build Claude prompt
-    const userMessage = this.buildUserMessage(iteration, runs, brandMentions, citationSources, gapReport);
-
-    // 7. Call Groq for analysis
+    // 7. Call Groq — 8 prompts × 3 engines fits comfortably in one call (~6k tokens)
     const promptCount = [...new Set(runs.map(r => r.prompt_id))].length;
     this.logger.log(`Calling Groq for iteration ${iterationId} (${runs.length} runs, ${promptCount} prompts)`);
+
+    const userMessage = this.buildUserMessage(iteration, runs, brandMentions, citationSources, gapReport);
     const response = await this.groq.chat.completions.create({
       model: 'llama-3.3-70b-versatile',
-      max_tokens: 8192,
+      max_tokens: 4096,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userMessage },
@@ -119,17 +118,14 @@ export class AgentRecoService {
     });
 
     const rawText = response.choices[0]?.message?.content ?? '';
-
     let recoList: RecoPerPrompt[];
     try {
       recoList = JSON.parse(rawText);
     } catch {
-      this.logger.error(`Claude returned non-JSON for iteration ${iterationId}: ${rawText.slice(0, 200)}`);
-      throw new Error(`Claude response was not valid JSON`);
+      this.logger.error(`Groq returned non-JSON for iteration ${iterationId}: ${rawText.slice(0, 200)}`);
+      throw new Error('Groq response was not valid JSON');
     }
-    if (!Array.isArray(recoList)) {
-      throw new Error(`Claude response was not a JSON array`);
-    }
+    if (!Array.isArray(recoList)) throw new Error('Groq response was not a JSON array');
 
     // 8. Save results — idempotent
     let saved = 0;
@@ -202,7 +198,7 @@ export class AgentRecoService {
         const answers = promptRuns
           .map((r) => {
             const text = r.raw_response ?? '(no response)';
-            return `  [${r.engine}]: ${text.slice(0, 400)}`;
+            return `  [${r.engine}]: ${text.slice(0, 250)}`;
           })
           .join('\n');
         const mentions = brandMentions

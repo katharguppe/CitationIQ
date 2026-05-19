@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequestUser } from '../auth/jwt.strategy';
 
-const AGENT_PROMPT_COUNT = parseInt(process.env['AGENT_PROMPT_COUNT'] ?? '25', 10);
+const AGENT_PROMPT_COUNT = parseInt(process.env['AGENT_PROMPT_COUNT'] ?? '8', 10);
 
 interface GeneratedPrompt {
   text: string;
