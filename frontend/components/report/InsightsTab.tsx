@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ChevronDown, ChevronRight, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AgentReport, PerPromptReco } from '@/lib/types';
 
@@ -131,6 +131,33 @@ export default function InsightsTab({ report }: Props) {
           <div className="flex flex-wrap gap-2">
             {competitors_found.map(c => (
               <span key={c} className="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">{c}</span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Sources */}
+      {report.sources.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-1.5">
+            <Globe size={14} /> Sources Found
+          </h3>
+          <div className="space-y-1.5">
+            {report.sources.map(s => (
+              <div key={s.url} className="flex items-center justify-between border border-slate-200 rounded-lg px-3 py-2 bg-white text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Globe size={11} className="text-slate-400 shrink-0" />
+                  <a href={s.url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline truncate">{s.domain}</a>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 ml-3">
+                  {s.domain_authority_score !== null && (
+                    <span className="text-slate-400">DA {s.domain_authority_score}</span>
+                  )}
+                  <span className={cn('px-2 py-0.5 rounded-full', s.has_faq_schema ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')}>
+                    {s.has_faq_schema ? 'FAQ ✓' : 'No FAQ'}
+                  </span>
+                </div>
+              </div>
             ))}
           </div>
         </section>

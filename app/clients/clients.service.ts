@@ -1,12 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AgentPromptGeneratorService } from '../prompt-engine/agent-prompt-generator.service';
 import { UpdateClientProfileDto } from './dto/update-client-profile.dto';
 import { CreateClientDto } from './dto/create-client.dto';
 
 @Injectable()
 export class ClientsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(ClientsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly agentPromptGenerator: AgentPromptGeneratorService,
+  ) {}
 
   findAllForTenant(tenantId: string) {
     return this.prisma.client.findMany({
@@ -77,7 +83,7 @@ export class ClientsService {
   }
 
   async createClient(tenantId: string, dto: CreateClientDto) {
-    return this.prisma.client.create({
+    const client = await this.prisma.client.create({
       data: {
         tenant_id: tenantId,
         vertical_id: dto.verticalId,
@@ -116,5 +122,15 @@ export class ClientsService {
         created_at: true,
       },
     });
+
+    // Auto-generate 8 agent prompts if brand_description is provided
+    if (dto.brand_description) {
+      const fakeUser = { userId: 'system', tenantId: client.tenant_id, role: 'super_admin' as const, email: '' };
+      this.agentPromptGenerator.generateForClient(client.id, fakeUser).catch((err: Error) =>
+        this.logger.warn(`Auto prompt generation failed for client ${client.id}: ${err.message}`),
+      );
+    }
+
+    return client;
   }
 }

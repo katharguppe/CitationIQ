@@ -10,6 +10,14 @@ import { AgentRecoService } from './agent-reco.service';
 export class AgentRecoController {
   constructor(private readonly agentRecoService: AgentRecoService) {}
 
+  @Post('clients/:clientId/run')
+  runForClient(
+    @Param('clientId') clientId: string,
+    @Request() req: { user: RequestUser },
+  ) {
+    return this.agentRecoService.runForClient(clientId, req.user);
+  }
+
   @Post(':iterationId')
   runForIteration(
     @Param('iterationId') iterationId: string,

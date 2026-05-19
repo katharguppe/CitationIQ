@@ -45,6 +45,29 @@ export class AgentRecoService {
     return this.runAnalysis(iterationId, iteration);
   }
 
+  async runForClient(clientId: string, user: RequestUser): Promise<{ saved: number }> {
+    const iteration = await this.prisma.promptIteration.findFirst({
+      where:   { client_id: clientId, status: 'completed' },
+      orderBy: { iteration_number: 'desc' },
+      include: { client: { include: { vertical: true } } },
+    });
+    if (!iteration) throw new NotFoundException(`No completed iteration found for client ${clientId}`);
+    if (user.role !== 'super_admin' && iteration.client.tenant_id !== user.tenantId) {
+      throw new ForbiddenException('Access denied');
+    }
+
+    // Check if already analyzed
+    const existing = await this.prisma.agentRecoResult.count({ where: { iteration_id: iteration.id } });
+    if (existing > 0) {
+      this.logger.log(`Iteration ${iteration.id} already analyzed (${existing} results) — re-running`);
+      await this.prisma.agentRecoResult.deleteMany({ where: { iteration_id: iteration.id } });
+      await this.prisma.agentTask.deleteMany({ where: { iteration_id: iteration.id } });
+      await this.prisma.userTodo.deleteMany({ where: { iteration_id: iteration.id, client_id: clientId } });
+    }
+
+    return this.runAnalysis(iteration.id, iteration);
+  }
+
   async runForIterationInternal(iterationId: string): Promise<{ saved: number }> {
     const iteration = await this.prisma.promptIteration.findUnique({
       where: { id: iterationId },

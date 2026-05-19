@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function RunAgentButton({ clientId }: { clientId: string }) {
@@ -11,14 +11,12 @@ export default function RunAgentButton({ clientId }: { clientId: string }) {
   async function handleRun() {
     setRunning(true);
     try {
-      const r = await fetch(`/api/prompt-engine/${clientId}/run-agent`, { method: 'POST' });
+      const r = await fetch(`/api/agent-reco/${clientId}/run`, { method: 'POST' });
       if (!r.ok) {
-        const body = await r.json().catch(() => ({}));
-        window.alert(body.error ?? 'Failed to start agent run. Please try again.');
+        const body = await r.json().catch(() => ({})) as { error?: string };
+        window.alert(body.error ?? 'Failed to run analysis. Make sure you have run prompts first.');
         return;
       }
-      const data = await r.json();
-      window.alert(`Agent run started! ${data.enqueued} prompts enqueued. Refresh the page in a minute to see the report.`);
       router.refresh();
     } finally {
       setRunning(false);
@@ -34,9 +32,9 @@ export default function RunAgentButton({ clientId }: { clientId: string }) {
       {running ? (
         <Loader2 size={15} className="animate-spin" />
       ) : (
-        <Play size={15} />
+        <Sparkles size={15} />
       )}
-      {running ? 'Starting…' : 'Run Agent'}
+      {running ? 'Analysing…' : 'Run Agent'}
     </button>
   );
 }

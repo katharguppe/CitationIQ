@@ -36,10 +36,13 @@ export default function PromptsClient({ clientId, initial }: Props) {
   async function handleRunPrompts() {
     setRunning(true);
     try {
-      const res = await fetch(`/api/prompt-engine/${clientId}/run`, { method: 'POST' });
-      if (!res.ok) throw new Error(`${res.status}`);
+      const res = await fetch(`/api/prompt-engine/${clientId}/run-agent`, { method: 'POST' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({})) as { error?: string };
+        throw new Error(body.error ?? `${res.status}`);
+      }
       const { enqueued } = await res.json() as { enqueued: number };
-      toast.success(`${enqueued} prompt run${enqueued !== 1 ? 's' : ''} queued`);
+      toast.success(`${enqueued} prompt runs queued — check Recommendations when done`);
     } catch {
       toast.error('Failed to queue prompt runs — try again');
     } finally {
