@@ -13,6 +13,7 @@ export interface SegmentArticleInput {
   targetQuestion?: string;
   gapSummary?: string;
   revisionNotes?: string;
+  siteFactualClaims?: string;
 }
 
 const SYSTEM_PROMPT = `You are an AEO content writer specialising in Answer Engine Optimization (AEO).
@@ -94,6 +95,14 @@ export class SegmentArticleGeneratorService {
         ``,
         `PRIMARY QUESTION TO ADDRESS: ${input.targetQuestion}`,
         `The article must fully answer this question and treat it as the central theme.`,
+      );
+    }
+
+    if (input.siteFactualClaims) {
+      lines.push(
+        ``,
+        `SITE FACTUAL CLAIMS — extracted from the client website. Use these facts verbatim where relevant:`,
+        input.siteFactualClaims,
       );
     }
 

@@ -12,6 +12,7 @@ export interface ComparisonPageInput {
   competitorNames: string[];
   gapSummary?: string;
   revisionNotes?: string;
+  siteFactualClaims?: string;
 }
 
 const SYSTEM_PROMPT = `You are an AEO content writer specialising in Answer Engine Optimization (AEO).
@@ -92,6 +93,14 @@ export class ComparisonPageGeneratorService {
       `VERTICAL: ${input.verticalName}`,
       `COMPARE AGAINST: ${competitors}`,
     ];
+
+    if (input.siteFactualClaims) {
+      lines.push(
+        ``,
+        `SITE FACTUAL CLAIMS — extracted from the client website. Use these facts verbatim where relevant:`,
+        input.siteFactualClaims,
+      );
+    }
 
     if (input.gapSummary) {
       lines.push(

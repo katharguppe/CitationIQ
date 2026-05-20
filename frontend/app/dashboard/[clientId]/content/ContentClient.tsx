@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import useSWR from 'swr';
-import { X, Eye, CheckCircle, RotateCcw, Loader2 } from 'lucide-react';
+import { X, Eye, CheckCircle, RotateCcw, Loader2, Plus, Download, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ContentListItem, ContentStatus, ContentType } from '@/lib/types';
 
@@ -76,6 +76,13 @@ export default function ContentClient({ clientId, initial }: Props) {
   const [revisionNotes, setRevisionNotes] = useState('');
   const [revisionError, setRevisionError] = useState('');
 
+  // Generate modal state
+  const [showGenerate, setShowGenerate] = useState(false);
+  const [genType, setGenType] = useState<ContentType>('faq_page');
+  const [genPromptId, setGenPromptId] = useState('');
+  const [genLoading, setGenLoading] = useState(false);
+  const [genError, setGenError] = useState('');
+
   // Per-row action state
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -91,6 +98,58 @@ export default function ContentClient({ clientId, initial }: Props) {
       : (data ?? []).filter((i) => i.status === tab).length;
 
   // ── Actions ─────────────────────────────────────────────────────────────────
+
+  async function handleGenerate() {
+    setGenLoading(true);
+    setGenError('');
+    try {
+      const body: Record<string, string> = { clientId, contentType: genType };
+      if (genPromptId.trim()) body.targetPromptId = genPromptId.trim();
+      const res = await fetch('/api/content/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as { error?: string }).error ?? 'Generation failed');
+      }
+      await mutate();
+      setShowGenerate(false);
+      setGenPromptId('');
+    } catch (e) {
+      setGenError((e as Error).message);
+    } finally {
+      setGenLoading(false);
+    }
+  }
+
+  async function handlePublish(item: ContentListItem) {
+    setActionLoading(item.id);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/content/output/${item.id}/publish`, { method: 'PATCH' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as { error?: string }).error ?? 'Publish failed');
+      }
+      await mutate();
+    } catch (e) {
+      setActionError((e as Error).message);
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
+  function handleDownload(item: ContentListItem) {
+    const blob = new Blob([item.html_content], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${item.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   function openPreview(item: ContentListItem) {
     setPreviewItem(item);
@@ -156,11 +215,20 @@ export default function ContentClient({ clientId, initial }: Props) {
     <>
       <div className="space-y-5">
         {/* Header */}
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">Content</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Review, approve, and manage AEO content drafts
-          </p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-900">Content</h1>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Review, approve, and manage AEO content drafts
+            </p>
+          </div>
+          <button
+            onClick={() => { setShowGenerate(true); setGenError(''); }}
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shrink-0"
+          >
+            <Plus size={14} />
+            Generate
+          </button>
         </div>
 
         {/* Tab bar */}
@@ -243,6 +311,8 @@ export default function ContentClient({ clientId, initial }: Props) {
                     onPreview={() => openPreview(item)}
                     onApprove={() => handleApprove(item)}
                     onRevision={() => openRevision(item)}
+                    onDownload={() => handleDownload(item)}
+                    onPublish={() => handlePublish(item)}
                   />
                 ))}
               </tbody>
@@ -280,6 +350,68 @@ export default function ContentClient({ clientId, initial }: Props) {
               className="w-full h-full border-0"
               title="Content preview"
             />
+          </div>
+        </div>
+      )}
+
+      {/* ── Generate modal ───────────────────────────────────────────────────── */}
+      {showGenerate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <p className="text-sm font-semibold text-slate-900">Generate Content</p>
+              <button
+                onClick={() => setShowGenerate(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="px-5 py-4 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Content Type</label>
+                <select
+                  value={genType}
+                  onChange={(e) => setGenType(e.target.value as ContentType)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="faq_page">FAQ Page</option>
+                  <option value="comparison_page">Comparison Page</option>
+                  <option value="entity_authority_page">Entity Authority Page</option>
+                  <option value="segment_article">Segment Article</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Target Prompt ID <span className="text-slate-400 font-normal">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={genPromptId}
+                  onChange={(e) => setGenPromptId(e.target.value)}
+                  placeholder="e.g. clx1234..."
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              {genError && <p className="text-xs text-red-600">{genError}</p>}
+            </div>
+            <div className="flex gap-2 justify-end px-5 py-4 border-t border-slate-100">
+              <button
+                onClick={() => setShowGenerate(false)}
+                className="px-4 py-2 text-sm text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleGenerate}
+                disabled={genLoading}
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              >
+                {genLoading && <Loader2 size={13} className="animate-spin" />}
+                {genLoading ? 'Generating…' : 'Generate'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -344,9 +476,11 @@ interface RowProps {
   onPreview: () => void;
   onApprove: () => void;
   onRevision: () => void;
+  onDownload: () => void;
+  onPublish: () => void;
 }
 
-function ContentRow({ item, busy, onPreview, onApprove, onRevision }: RowProps) {
+function ContentRow({ item, busy, onPreview, onApprove, onRevision, onDownload, onPublish }: RowProps) {
   const issueCount = item.review_notes
     ? parseInt(item.review_notes.match(/^(\d+)/)?.[1] ?? '0', 10)
     : 0;
@@ -421,6 +555,31 @@ function ContentRow({ item, busy, onPreview, onApprove, onRevision }: RowProps) 
                 <CheckCircle size={12} />
               )}
               <span className="hidden sm:inline">Approve</span>
+            </button>
+          )}
+
+          {/* Download HTML — approved only */}
+          {item.status === 'approved' && (
+            <button
+              onClick={onDownload}
+              title="Download HTML"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+            >
+              <Download size={12} />
+              <span className="hidden sm:inline">Download</span>
+            </button>
+          )}
+
+          {/* Mark as Published — approved only */}
+          {item.status === 'approved' && (
+            <button
+              onClick={onPublish}
+              disabled={busy}
+              title="Mark as Published"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 rounded-lg hover:bg-violet-100 disabled:opacity-50 transition-colors"
+            >
+              {busy ? <Loader2 size={12} className="animate-spin" /> : <Globe size={12} />}
+              <span className="hidden sm:inline">Publish</span>
             </button>
           )}
 

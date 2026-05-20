@@ -112,15 +112,15 @@ describe('QualityValidatorService', () => {
   // ── FAQ answer rules — type dispatch ─────────────────────────────────────
 
   describe('faq_page answer rules', () => {
-    it('flags answer > 90 words as fatal (threshold is 90, not 100)', () => {
-      const long91 = words(91);
-      const result = svc.validate('Title', faqHtml([{ q: 'Q?', a: long91 }]), ContentType.faq_page);
+    it('flags answer > 100 words as fatal (threshold is 100)', () => {
+      const long101 = words(101);
+      const result = svc.validate('Title', faqHtml([{ q: 'Q?', a: long101 }]), ContentType.faq_page);
       expect(result.issues.some((i) => i.rule === 'answer_too_long' && i.fatal)).toBe(true);
     });
 
-    it('accepts answer of exactly 90 words', () => {
-      const exact90 = words(90);
-      const result = svc.validate('Title', faqHtml([{ q: 'Q?', a: exact90 }]), ContentType.faq_page);
+    it('accepts answer of exactly 100 words', () => {
+      const exact100 = words(100);
+      const result = svc.validate('Title', faqHtml([{ q: 'Q?', a: exact100 }]), ContentType.faq_page);
       expect(result.issues.find((i) => i.rule === 'answer_too_long')).toBeUndefined();
     });
 

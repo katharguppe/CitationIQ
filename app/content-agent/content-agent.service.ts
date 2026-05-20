@@ -70,6 +70,8 @@ export class ContentAgentService {
 
     this.logger.log(`Generating ${contentType} for ${client.brand_name} (${clientId})`);
 
+    const siteFactualClaims = await this.enrichFromWebsite(client.website_url);
+
     const generated = await this.dispatchGenerator(
       tenantId,
       contentType,
@@ -78,6 +80,7 @@ export class ContentAgentService {
       targetPrompt?.buyer_stage ?? null,
       latestGap?.plain_english_summary,
       undefined,
+      siteFactualClaims,
     );
 
     const output = await this.saveOutput({
@@ -159,6 +162,8 @@ export class ContentAgentService {
       `Regenerating ${original.type} for ${client.brand_name} — incorporating review notes`,
     );
 
+    const siteFactualClaims = await this.enrichFromWebsite(client.website_url);
+
     const generated = await this.dispatchGenerator(
       tenantId,
       original.type,
@@ -167,6 +172,7 @@ export class ContentAgentService {
       targetPrompt?.buyer_stage ?? null,
       latestGap?.plain_english_summary,
       original.review_notes ?? undefined,
+      siteFactualClaims,
     );
 
     const newOutput = await this.saveOutput({
@@ -276,6 +282,30 @@ export class ContentAgentService {
 
   // ── private helpers ───────────────────────────────────────────────────────────
 
+  private async enrichFromWebsite(websiteUrl: string): Promise<string> {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(websiteUrl, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'AEO-Suite/1.0 (content enrichment)' },
+      }).finally(() => clearTimeout(timer));
+      if (!res.ok) return '';
+      const html = await res.text();
+      const text = html
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<style[\s\S]*?<\/style>/gi, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 3000);
+      return text;
+    } catch {
+      this.logger.warn(`Website enrichment failed for ${websiteUrl} — continuing without it`);
+      return '';
+    }
+  }
+
   private async dispatchGenerator(
     tenantId: string,
     contentType: ContentType,
@@ -293,6 +323,7 @@ export class ContentAgentService {
     buyerStage: string | null,
     gapSummary: string | undefined,
     revisionNotes: string | undefined,
+    siteFactualClaims: string = '',
   ): Promise<GeneratedContent> {
     const base = {
       clientName: client.name,
@@ -303,6 +334,7 @@ export class ContentAgentService {
       verticalName: client.vertical.name,
       gapSummary,
       revisionNotes,
+      siteFactualClaims: siteFactualClaims || undefined,
     };
 
     switch (contentType) {

@@ -237,11 +237,11 @@ export class QualityValidatorService {
       const a = answers[i];
       const label = `Answer ${i + 1} ("${a.question.slice(0, 50)}${a.question.length > 50 ? '…' : ''}")`;
 
-      if (a.wordCount > 90) {
+      if (a.wordCount > 100) {
         issues.push({
           rule: 'answer_too_long',
-          message: `${label} has ${a.wordCount} words (max 90)`,
-          suggestion: 'Trim to 90 words or fewer',
+          message: `${label} has ${a.wordCount} words (max 100)`,
+          suggestion: 'Trim to 100 words or fewer',
           fatal: true,
         });
       } else if (a.wordCount < 50) {

@@ -12,6 +12,7 @@ export interface FaqGeneratorInput {
   gapSummary?: string;
   targetQuestion?: string;
   revisionNotes?: string;
+  siteFactualClaims?: string;
 }
 
 const SYSTEM_PROMPT = `You are an AEO content writer specialising in Answer Engine Optimization (AEO).
@@ -114,6 +115,14 @@ export class FaqPageGeneratorService {
         ``,
         `PRIMARY QUESTION: ${input.targetQuestion}`,
         `The first Q&A pair must address this question directly.`,
+      );
+    }
+
+    if (input.siteFactualClaims) {
+      lines.push(
+        ``,
+        `SITE FACTUAL CLAIMS — extracted from the client website. Use these facts verbatim where relevant:`,
+        input.siteFactualClaims,
       );
     }
 

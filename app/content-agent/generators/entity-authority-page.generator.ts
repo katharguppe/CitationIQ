@@ -12,6 +12,7 @@ export interface EntityAuthorityInput {
   schemaOrgType: string;
   gapSummary?: string;
   revisionNotes?: string;
+  siteFactualClaims?: string;
 }
 
 // Mapping from vertical slug to schema.org @type
@@ -95,6 +96,14 @@ export class EntityAuthorityPageGeneratorService {
       `VERTICAL: ${input.verticalName}`,
       `PRIMARY SCHEMA TYPE: ${input.schemaOrgType} (use this as the @type in the primary JSON-LD block)`,
     ];
+
+    if (input.siteFactualClaims) {
+      lines.push(
+        ``,
+        `SITE FACTUAL CLAIMS — extracted from the client website. Use these facts verbatim where relevant:`,
+        input.siteFactualClaims,
+      );
+    }
 
     if (input.gapSummary) {
       lines.push(
