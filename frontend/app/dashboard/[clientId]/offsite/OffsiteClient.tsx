@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import useSWR from 'swr';
-import { Play, ChevronDown, ChevronRight, ExternalLink, CheckCircle2, XCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type {
   AggregatorSnapshot,
@@ -41,41 +41,14 @@ function fmt(date: string | null | undefined): string {
 
 // ── Shared ────────────────────────────────────────────────────────────────────
 
-function RunButton({ onClick, loading }: { onClick: () => void; loading: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={loading}
-      className={cn(
-        'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
-        loading
-          ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-          : 'bg-blue-600 text-white hover:bg-blue-700',
-      )}
-    >
-      <Play size={11} className={loading ? 'animate-pulse' : ''} />
-      {loading ? 'Running…' : 'Run Now'}
-    </button>
-  );
-}
-
 function EmptyState({ message }: { message: string }) {
   return <div className="py-16 text-center text-slate-400 text-sm">{message}</div>;
-}
-
-function TabError({ message }: { message: string }) {
-  return (
-    <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3 mt-4">
-      <XCircle size={14} className="shrink-0" />
-      {message}
-    </div>
-  );
 }
 
 // ── Aggregator tab ────────────────────────────────────────────────────────────
 
 function AggregatorTab({ snapshots }: { snapshots: AggregatorSnapshot[] }) {
-  if (!snapshots.length) return <EmptyState message="No aggregator snapshots yet — click Run Now to crawl profiles." />;
+  if (!snapshots.length) return <EmptyState message="No aggregator snapshots yet — data will appear after the next scheduled crawl." />;
 
   return (
     <div className="space-y-4">
@@ -210,7 +183,7 @@ function CommunityTab({ threads }: { threads: CommunityThread[] }) {
     (t) => (t?.is_competitor_recommended ?? false) && !(t?.is_client_mentioned ?? false),
   ).length;
 
-  if (!threads.length) return <EmptyState message="No community threads yet — click Run Now to scan." />;
+  if (!threads.length) return <EmptyState message="No community threads yet — data will appear after the next scheduled scan." />;
 
   return (
     <div className="space-y-3">
@@ -309,7 +282,7 @@ function CommunityTab({ threads }: { threads: CommunityThread[] }) {
 function KnowledgeGraphTab({ check }: { check: EntityCheck | null }) {
   const [draftOpen, setDraftOpen] = useState(false);
 
-  if (!check) return <EmptyState message="No entity check yet — click Run Now to scan Wikidata, GKP, and Wikipedia." />;
+  if (!check) return <EmptyState message="No entity check yet — data will appear after the next scheduled monthly check." />;
 
   const wikidataFound = check?.wikidata_found ?? false;
   const gkpDetected   = check?.gkp_detected   ?? false;
@@ -430,7 +403,7 @@ function PrTab({
     ? signals
     : signals.filter((s) => s?.status === statusFilter);
 
-  if (!signals.length) return <EmptyState message="No PR signals yet — click Run Now to scan RSS feeds." />;
+  if (!signals.length) return <EmptyState message="No PR signals yet — data will appear after the next scheduled RSS scan." />;
 
   return (
     <div className="space-y-3">
@@ -565,13 +538,10 @@ function PrTab({
 export default function OffsiteClient({ clientId, initialAggregator }: Props) {
   const [activeTab, setActiveTab] = useState<TabId>('aggregator');
   const [visited, setVisited] = useState<Set<TabId>>(new Set<TabId>(['aggregator']));
-  const [running, setRunning] = useState<TabId | null>(null);
-  const [runError, setRunError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   function activateTab(id: TabId) {
     setActiveTab(id);
-    setRunError(null);
     setVisited((prev) => new Set<TabId>([...Array.from(prev), id]));
   }
 
@@ -595,31 +565,6 @@ export default function OffsiteClient({ clientId, initialAggregator }: Props) {
     visited.has('pr') ? `/api/offsite/${clientId}/pr` : null,
     fetcher, { fallbackData: [], revalidateOnFocus: false },
   );
-
-  const mutateMap: Record<TabId, () => void> = {
-    aggregator:       () => { void mutateAgg(); },
-    reviews:          () => { void mutateRev(); },
-    community:        () => { void mutateCom(); },
-    'knowledge-graph':() => { void mutateKg(); },
-    pr:               () => { void mutatePr(); },
-  };
-
-  async function handleRun() {
-    setRunning(activeTab);
-    setRunError(null);
-    try {
-      const res = await fetch(`/api/offsite/${clientId}/${activeTab}/run`, { method: 'POST' });
-      if (!res.ok) {
-        const body = await res.json() as { error?: string };
-        throw new Error(body.error ?? `Error ${res.status}`);
-      }
-      mutateMap[activeTab]();
-    } catch (err) {
-      setRunError(err instanceof Error ? err.message : 'Unknown error');
-    } finally {
-      setRunning(null);
-    }
-  }
 
   async function handleApprove(signalId: string) {
     setActionLoading(signalId);
@@ -647,10 +592,7 @@ export default function OffsiteClient({ clientId, initialAggregator }: Props) {
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-slate-900">Off-Site Builder</h1>
-        <RunButton onClick={handleRun} loading={running === activeTab} />
       </div>
-
-      {runError && <TabError message={runError} />}
 
       <div className="flex border-b border-slate-200 gap-0">
         {TABS.map(({ id, label }) => (
