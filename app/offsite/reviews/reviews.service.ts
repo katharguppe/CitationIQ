@@ -298,8 +298,14 @@ export class ReviewsService {
 
     const keywordFrequency = this.computeKeywordFrequency(reviews);
 
-    // Answered reviews heuristic: assume no data without API → null
-    const response_rate: number | null = null;
+    // Compute response_rate from our own DB snapshots
+    const totalSnaps = await this.prisma.reviewSnapshot.count({
+      where: { client_id: client.id, platform: platform.name },
+    });
+    const answeredSnaps = await this.prisma.reviewSnapshot.count({
+      where: { client_id: client.id, platform: platform.name, response_status: { not: 'pending' } },
+    });
+    const response_rate = this.computeResponseRate(answeredSnaps, totalSnaps);
 
     // gap_vs_top_competitor: compare to best competitor audit on same platform
     const topCompetitorAudit = await this.prisma.reviewAudit.findFirst({
@@ -636,6 +642,13 @@ export class ReviewsService {
   <div class="label"><a href="${encodedUrl}" target="_blank" rel="noopener">${shortUrl}</a></div>
 </body>
 </html>`;
+  }
+
+  // ── Response rate calculator ─────────────────────────────────────────────────
+
+  private computeResponseRate(answered: number, total: number): number | null {
+    if (total === 0) return null;
+    return Math.round((answered / total) * 1000) / 10;
   }
 
   // ── Response mappers ─────────────────────────────────────────────────────────

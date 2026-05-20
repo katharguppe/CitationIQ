@@ -63,7 +63,7 @@ export class AggregatorService {
       where: { id: clientId, is_active: true, deleted_at: null },
       include: {
         vertical: {
-          select: { aggregator_platforms: true, name: true },
+          select: { aggregator_platforms: true, name: true, slug: true },
         },
       },
     });
@@ -85,7 +85,11 @@ export class AggregatorService {
     const snapshots: AggregatorSnapshotResponse[] = [];
 
     for (const platform of platforms) {
-      const snapshot = await this.crawlPlatform(client, platform, competitors);
+      const snapshot = await this.crawlPlatform(
+        { ...client, vertical_slug: (client.vertical as { slug: string }).slug },
+        platform,
+        competitors,
+      );
       if (snapshot) snapshots.push(snapshot);
     }
 
@@ -120,11 +124,12 @@ export class AggregatorService {
       city: string;
       tenant_id: string;
       vertical_id: string;
+      vertical_slug: string;
     },
     platform: AggregatorPlatformConfig,
     competitors: { id: string; name: string }[],
   ): Promise<AggregatorSnapshotResponse | null> {
-    const profileUrl = this.substituteUrl(platform.url_pattern, client.brand_name, client.city);
+    const profileUrl = this.substituteUrl(platform.url_pattern, client.brand_name, client.city, client.vertical_slug);
 
     this.logger.log(`Crawling ${platform.name} profile for ${client.brand_name}: ${profileUrl}`);
 
@@ -138,7 +143,7 @@ export class AggregatorService {
     // Crawl competitors
     const competitorScores: CompetitorScore[] = [];
     for (const comp of competitors) {
-      const compUrl = this.substituteUrl(platform.url_pattern, comp.name, client.city);
+      const compUrl = this.substituteUrl(platform.url_pattern, comp.name, client.city, client.vertical_slug);
       const compExtract = await this.crawlProfile(compUrl, platform.css_selectors);
       const compScore = this.scoreCompleteness(compExtract);
       const compHash = this.hashContent(compExtract);
@@ -148,6 +153,7 @@ export class AggregatorService {
         name: comp.name,
         score: compScore,
         url: compUrl,
+        content_hash: compHash,
       });
 
       // Hash-change alert for competitor
@@ -428,13 +434,21 @@ export class AggregatorService {
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
-  private substituteUrl(pattern: string, brand: string, city: string): string {
+  private substituteUrl(pattern: string, brand: string, city: string, verticalSlug: string): string {
     const slugify = (s: string) =>
       s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const CATEGORY_BY_VERTICAL: Record<string, string> = {
+      automotive:   'dealers',
+      healthcare:   'doctors',
+      real_estate:  'agents',
+      hr_services:  'companies',
+      gcc_advisory: 'consultants',
+    };
+    const category = CATEGORY_BY_VERTICAL[verticalSlug] ?? 'business';
     return pattern
       .replace('{brand}', slugify(brand))
       .replace('{city}', slugify(city))
-      .replace('{category}', 'dealers'); // sensible default for automotive
+      .replace('{category}', category);
   }
 
   private toResponse(snap: {

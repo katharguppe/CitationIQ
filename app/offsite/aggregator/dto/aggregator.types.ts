@@ -33,6 +33,7 @@ export interface CompetitorScore {
   name: string;
   score: number;
   url: string;
+  content_hash: string;
 }
 
 // One entry in the update_pack JSON
