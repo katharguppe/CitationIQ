@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { CommunityService } from './community.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 jest.mock('playwright', () => ({
   chromium: { launch: jest.fn() },
@@ -118,6 +119,7 @@ describe('CommunityService — Reddit Playwright fallback', () => {
       providers: [
         CommunityService,
         { provide: PrismaService, useValue: prisma },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
       ],
     }).compile();
 
@@ -239,5 +241,98 @@ describe('CommunityService — Reddit Playwright fallback', () => {
     await expect(service.runForClient('unknown')).rejects.toThrow(NotFoundException);
     expect(mockFetch).not.toHaveBeenCalled();
     expect(chromium.launch).not.toHaveBeenCalled();
+  });
+});
+
+describe('CommunityService — updateCitationCounts', () => {
+  let service: CommunityService;
+  let prisma: {
+    client: { findFirst: jest.Mock };
+    competitor: { findMany: jest.Mock };
+    communityThread: {
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      findMany: jest.Mock;
+      update: jest.Mock;
+    };
+    notification: { create: jest.Mock };
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      client: { findFirst: jest.fn().mockResolvedValue(MOCK_CLIENT) },
+      competitor: { findMany: jest.fn().mockResolvedValue([]) },
+      communityThread: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue(THREAD_ROW),
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      notification: { create: jest.fn().mockResolvedValue({}) },
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        CommunityService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
+      ],
+    }).compile();
+
+    service = module.get<CommunityService>(CommunityService);
+    jest.clearAllMocks();
+  });
+
+  it('increments ai_citation_count for threads whose URL appears in cited URLs', async () => {
+    const threadUrl = 'https://reddit.com/r/indiancars/comments/xyz';
+    prisma.communityThread.findMany.mockResolvedValue([
+      { ...THREAD_ROW, url: threadUrl, ai_citation_count: 2 },
+    ]);
+
+    await service.updateCitationCounts([threadUrl, 'https://other.com'], 'client-1', 'tenant-1');
+
+    expect(prisma.communityThread.update).toHaveBeenCalledWith({
+      where: { id: THREAD_ROW.id },
+      data: { ai_citation_count: 3 },
+    });
+  });
+
+  it('does nothing when no threads match cited URLs', async () => {
+    prisma.communityThread.findMany.mockResolvedValue([
+      { ...THREAD_ROW, url: 'https://reddit.com/r/other', ai_citation_count: 1 },
+    ]);
+
+    await service.updateCitationCounts(['https://unrelated.com'], 'client-1', 'tenant-1');
+
+    expect(prisma.communityThread.update).not.toHaveBeenCalled();
+  });
+
+  it('fires urgent notification when ai_citation_count reaches 5', async () => {
+    const threadUrl = 'https://reddit.com/r/indiancars/comments/xyz';
+    prisma.communityThread.findMany.mockResolvedValue([
+      { ...THREAD_ROW, url: threadUrl, ai_citation_count: 4 },
+    ]);
+
+    await service.updateCitationCounts([threadUrl], 'client-1', 'tenant-1');
+
+    expect(prisma.notification.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          severity: 'critical',
+          client_id: 'client-1',
+        }),
+      }),
+    );
+  });
+
+  it('does not fire notification when count stays below 5', async () => {
+    const threadUrl = 'https://reddit.com/r/indiancars/comments/xyz';
+    prisma.communityThread.findMany.mockResolvedValue([
+      { ...THREAD_ROW, url: threadUrl, ai_citation_count: 2 },
+    ]);
+
+    await service.updateCitationCounts([threadUrl], 'client-1', 'tenant-1');
+
+    expect(prisma.notification.create).not.toHaveBeenCalled();
   });
 });

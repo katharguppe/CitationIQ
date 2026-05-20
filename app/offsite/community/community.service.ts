@@ -493,6 +493,43 @@ export class CommunityService {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
+  // ── Citation count update (called by ExtractionService after brand mention upsert) ──
+
+  async updateCitationCounts(citedUrls: string[], clientId: string, tenantId: string): Promise<void> {
+    if (!citedUrls.length) return;
+
+    const threads = await this.prisma.communityThread.findMany({
+      where: { client_id: clientId },
+      select: { id: true, url: true, ai_citation_count: true },
+    });
+
+    for (const thread of threads) {
+      if (!citedUrls.includes(thread.url)) continue;
+
+      const newCount = thread.ai_citation_count + 1;
+      await this.prisma.communityThread.update({
+        where: { id: thread.id },
+        data: { ai_citation_count: newCount },
+      });
+
+      if (newCount >= 5) {
+        await this.prisma.notification.create({
+          data: {
+            tenant_id: tenantId,
+            client_id: clientId,
+            type: 'community_opportunity',
+            severity: NotificationSeverity.critical,
+            title: 'High-value community thread — AI citing it frequently',
+            body: `Thread cited ${newCount} times by AI engines: ${thread.url}`,
+            deep_link: `/offsite/community/${clientId}/threads`,
+          },
+        }).catch((err: Error) =>
+          this.logger.warn(`Citation count notification failed: ${err.message}`),
+        );
+      }
+    }
+  }
+
   private toResponse(thread: {
     id: string; client_id: string; platform: string; url: string;
     thread_title: string; question_text: string | null; thread_score: number;

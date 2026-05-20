@@ -5,6 +5,7 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { ExtractionHaikuService } from './extraction-haiku.service';
 import { ExtractionResolverService } from './extraction-resolver.service';
 import { ExtractionWriterService, MentionToWrite } from './extraction-writer.service';
+import { CommunityService } from '../offsite/community/community.service';
 
 export interface ExtractionRequestedEvent {
   promptRunId: string;
@@ -25,6 +26,7 @@ export class ExtractionService {
     private readonly writer: ExtractionWriterService,
     private readonly analyticsService: AnalyticsService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly communityService: CommunityService,
   ) {}
 
   async runForPromptRun(promptRunId: string): Promise<number> {
@@ -93,6 +95,14 @@ export class ExtractionService {
     });
 
     await this.writer.upsertMany(toWrite);
+
+    // Update ai_citation_count for community threads whose URLs were cited
+    const citedUrls = toWrite.map(m => m.cited_url).filter((u): u is string => !!u);
+    if (citedUrls.length) {
+      this.communityService
+        .updateCitationCounts(citedUrls, clientId, tenantId)
+        .catch((err: Error) => this.logger.warn(`citation count update failed: ${err.message}`));
+    }
 
     // Emit competitor domain found event for new competitor citations
     for (const mention of toWrite) {

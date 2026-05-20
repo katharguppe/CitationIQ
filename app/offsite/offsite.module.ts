@@ -4,6 +4,7 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { CommunityModule } from './community/community.module';
 import { KnowledgeGraphModule } from './knowledge-graph/knowledge-graph.module';
 import { PrModule } from './pr/pr.module';
+import { IntelligenceModule } from './intelligence/intelligence.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { PrModule } from './pr/pr.module';
     CommunityModule,
     KnowledgeGraphModule,
     PrModule,
+    IntelligenceModule,
   ],
   exports: [
     AggregatorModule,
@@ -19,6 +21,7 @@ import { PrModule } from './pr/pr.module';
     CommunityModule,
     KnowledgeGraphModule,
     PrModule,
+    IntelligenceModule,
   ],
 })
 export class OffsiteModule {}
