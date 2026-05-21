@@ -10,9 +10,10 @@ import { EmailSender } from './helpers/email-sender';
 import { NotificationTrigger } from './helpers/notification-trigger';
 import { DownstreamTrigger } from './helpers/downstream-trigger';
 import { ContentAgentModule } from '../content-agent/content-agent.module';
+import { DiagnosticsModule } from '../diagnostics/diagnostics.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), ContentAgentModule],
+  imports: [ScheduleModule.forRoot(), ContentAgentModule, DiagnosticsModule],
   controllers: [WeeklyBriefController],
   providers: [
     WeeklyBriefService,

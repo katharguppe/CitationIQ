@@ -35,6 +35,31 @@ export class MailService {
     });
   }
 
+  async sendPasswordResetEmail(to: string, token: string): Promise<void> {
+    const link = `${this.appUrl}/auth/reset-password?token=${token}`;
+    await this.transporter.sendMail({
+      from: this.from,
+      to,
+      subject: 'Reset your AEO Suite password',
+      html: `<p>Click the link below to reset your password:</p>
+<p><a href="${link}">${link}</a></p>
+<p>This link expires in 1 hour. If you did not request this, ignore this email.</p>`,
+    });
+  }
+
+  async sendInviteEmail(to: string, token: string): Promise<void> {
+    const link = `${this.appUrl}/auth/accept-invite?token=${token}`;
+    await this.transporter.sendMail({
+      from: this.from,
+      to,
+      subject: 'You have been invited to AEO Suite',
+      html: `<p>You have been invited to join AEO Suite.</p>
+<p>Click the link below to set your password and activate your account:</p>
+<p><a href="${link}">${link}</a></p>
+<p>This link expires in 48 hours.</p>`,
+    });
+  }
+
   async sendTrialReminder(to: string, daysRemaining: number): Promise<void> {
     await this.transporter.sendMail({
       from: this.from,

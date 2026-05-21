@@ -208,7 +208,7 @@ export class AuthService {
     const token = randomBytes(32).toString('hex');
     await this.redis.setex(`pwd_reset:${token}`, PWD_RESET_TTL, user.id);
     await this.authEvents.log(user.id, AuthEventType.password_reset_requested);
-    // TODO Phase 11: send reset email via SendGrid
+    await this.mail.sendPasswordResetEmail(user.email, token);
     return { resetToken: token };
   }
 

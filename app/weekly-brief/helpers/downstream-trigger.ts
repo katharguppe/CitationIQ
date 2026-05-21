@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ContentAgentService } from '../../content-agent/content-agent.service';
+import { DiagnosticsService } from '../../diagnostics/diagnostics.service';
 
 @Injectable()
 export class DownstreamTrigger {
@@ -9,6 +10,7 @@ export class DownstreamTrigger {
   constructor(
     private readonly prisma: PrismaService,
     private readonly contentAgentService: ContentAgentService,
+    private readonly diagnosticsService: DiagnosticsService,
   ) {}
 
   async triggerGapReportIfNeeded(clientId: string, citationDelta: number): Promise<void> {
@@ -16,8 +18,7 @@ export class DownstreamTrigger {
 
     try {
       this.logger.log(`Citation dropped for client ${clientId}; triggering GapReport generation`);
-      // TODO: Call GapReport service when available
-      // await this.gapReportService.generateForClient(clientId);
+      await this.diagnosticsService.generateReport(clientId);
     } catch (err) {
       this.logger.error(`Failed to trigger GapReport: ${(err as Error).message}`);
     }

@@ -8,6 +8,7 @@ import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import Redis from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service';
+import { MailService } from '../mail/mail.service';
 import { AcceptInviteDto } from './dto/accept-invite.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
@@ -29,6 +30,7 @@ const USER_SELECT = {
 export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly mail: MailService,
     @Inject('REDIS_CLIENT') private readonly redis: Redis,
   ) {}
 
@@ -79,7 +81,7 @@ export class UsersService {
     const token = randomBytes(32).toString('hex');
     await this.redis.setex(`user_invite:${token}`, INVITE_TTL, user.id);
 
-    // TODO Phase 11: send invite email via SendGrid
+    await this.mail.sendInviteEmail(dto.email, token);
     return { message: 'Invite sent', inviteToken: token };
   }
 
