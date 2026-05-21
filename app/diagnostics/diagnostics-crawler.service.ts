@@ -118,7 +118,7 @@ export class DiagnosticsCrawlerService {
     await page.setExtraHTTPHeaders({ 'User-Agent': UA });
     let navOk = false;
     try {
-      await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
       navOk = true;
     } catch {
       // DNS failure / network error — execution context is destroyed, skip evaluation

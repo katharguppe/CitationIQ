@@ -83,7 +83,7 @@ export class DiagnosticsService {
         `Client site crawl failed entirely for ${clientId} — preserving best gap report v${bestGapReport.version} gaps`,
       );
       dbOnSiteGaps = bestGapReport.on_site_gaps as object;
-      dbOffSiteGaps = bestGapReport.off_site_gaps as object;
+      dbOffSiteGaps = await this.buildOffSiteGaps(clientId);
       dbRecommendedActions = bestGapReport.recommended_actions as object[];
       summaryOnSite = this.fromDbOnSiteGaps(bestGapReport.on_site_gaps);
       summaryOffSite = this.fromDbOffSiteGaps();
@@ -98,7 +98,7 @@ export class DiagnosticsService {
         competitorProfile,
       );
       dbOnSiteGaps = this.toDbOnSiteGaps(onSiteGaps);
-      dbOffSiteGaps = this.toDbOffSiteGaps(offSiteGaps);
+      dbOffSiteGaps = await this.buildOffSiteGaps(clientId);
       dbRecommendedActions = this.toDbActions(recommendedActions);
       summaryOnSite = onSiteGaps;
       summaryOffSite = offSiteGaps;
@@ -197,8 +197,19 @@ export class DiagnosticsService {
     `;
 
     if (rows.length === 0 || !rows[0].competitor_id) {
-      this.logger.warn(`No competitor citation data for client ${clientId} — using empty profile`);
-      return { topCompetitor: null, competitorUrls: [] };
+      this.logger.warn(`No competitor citation data for client ${clientId} — falling back to seeded competitors`);
+      // Fallback: use first seeded competitor with a website URL for this vertical
+      const client = await this.prisma.client.findUnique({ where: { id: clientId }, select: { vertical_id: true } });
+      const fallbackComp = client ? await this.prisma.competitor.findFirst({
+        where: { vertical_id: client.vertical_id, website_url: { not: null }, is_active: true },
+        select: { id: true, name: true, website_url: true },
+      }) : null;
+      if (!fallbackComp?.website_url) return { topCompetitor: null, competitorUrls: [] };
+      this.logger.log(`Using fallback competitor: ${fallbackComp.name} (${fallbackComp.website_url})`);
+      return {
+        topCompetitor: { id: fallbackComp.id, name: fallbackComp.name, domain: new URL(fallbackComp.website_url).hostname },
+        competitorUrls: [fallbackComp.website_url],
+      };
     }
 
     const competitorId = rows[0].competitor_id;
@@ -272,15 +283,56 @@ export class DiagnosticsService {
     };
   }
 
-  private toDbOffSiteGaps(_g: OffSiteGaps): object {
-    // Off-site gaps are populated by Phase 8 offsite modules; store zeros here.
-    return {
-      aggregator_presence: 0,
-      review_volume_gap: 0,
-      community_presence: 0,
-      entity_recognition: 0,
-      pr_coverage: 0,
-    };
+  private async buildOffSiteGaps(clientId: string): Promise<object> {
+    const [aggSnapshots, reviewAudit, communityStats, entityCheck, prPickups] = await Promise.all([
+      this.prisma.aggregatorSnapshot.findMany({
+        where: { client_id: clientId },
+        orderBy: { crawled_at: 'desc' },
+        take: 5,
+        select: { completeness_score: true },
+      }),
+      this.prisma.reviewAudit.findFirst({
+        where: { client_id: clientId },
+        orderBy: { last_checked_at: 'desc' },
+        select: { review_count: true, rating: true },
+      }),
+      this.prisma.communityThread.aggregate({
+        where: { client_id: clientId },
+        _count: { id: true },
+        _sum: { ai_citation_count: true },
+      }),
+      this.prisma.entityCheck.findFirst({
+        where: { client_id: clientId },
+        orderBy: { checked_at: 'desc' },
+        select: { wikidata_found: true, gkp_detected: true, wikipedia_notable: true },
+      }),
+      this.prisma.prPickup.count({
+        where: { pr_signal: { client_id: clientId } },
+      }),
+    ]);
+
+    // aggregator_presence: avg completeness score across all aggregator snapshots (0–1)
+    const aggregator_presence = aggSnapshots.length > 0
+      ? aggSnapshots.reduce((s, r) => s + (r.completeness_score ?? 0), 0) / aggSnapshots.length / 100
+      : 0;
+
+    // review_volume_gap: raw review count (competitor gap handled by ReviewsService separately)
+    const review_volume_gap = reviewAudit?.review_count ?? 0;
+
+    // community_presence: 0–1 based on AI citation count across threads (cap at 50)
+    const totalCitations = Number(communityStats._sum.ai_citation_count ?? 0);
+    const community_presence = Math.min(totalCitations / 50, 1);
+
+    // entity_recognition: 0–1 based on wikidata + gkp + wikipedia
+    const entityScore = ((entityCheck?.wikidata_found ? 1 : 0) +
+      (entityCheck?.gkp_detected ? 1 : 0) +
+      (entityCheck?.wikipedia_notable ? 1 : 0)) / 3;
+    const entity_recognition = entityCheck ? entityScore : 0;
+
+    // pr_coverage: 0–1 based on pickup count (cap at 10 pickups = 100%)
+    const pr_coverage = Math.min(prPickups / 10, 1);
+
+    return { aggregator_presence, review_volume_gap, community_presence, entity_recognition, pr_coverage };
   }
 
   private toDbActions(actions: RecommendedAction[]): object[] {

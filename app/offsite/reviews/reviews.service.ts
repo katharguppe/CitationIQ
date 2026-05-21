@@ -538,9 +538,9 @@ export class ReviewsService {
       case 'glassdoor india':
         return `${base}/Reviews/${slug}-reviews.htm`;
       case '99acres reviews':
-        return `${base}/search/property?keyword=${encodeURIComponent(brand)}`;
+        return `https://www.google.com/search?q=${encodeURIComponent(`${brand} ${city} reviews site:99acres.com`)}`;
       case 'magicbricks reviews':
-        return `${base}/property-for-sale/residential-real-estate?keyword=${encodeURIComponent(brand)}`;
+        return `https://www.google.com/search?q=${encodeURIComponent(`${brand} ${city} reviews site:magicbricks.com`)}`;
       default:
         return base || `https://www.google.com/search?q=${encodeURIComponent(`${brand} ${city} reviews`)}`;
     }

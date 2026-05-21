@@ -6,6 +6,7 @@ import { DiagnosticsDiffService } from './diagnostics-diff.service';
 import { DiagnosticsSummaryService } from './diagnostics-summary.service';
 
 @Module({
+  imports:     [],
   controllers: [DiagnosticsController],
   providers: [
     DiagnosticsService,
