@@ -1,9 +1,13 @@
 // app/agent-actor/agent-actor.service.ts
 
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import Anthropic from '@anthropic-ai/sdk';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequestUser } from '../auth/jwt.strategy';
 import { AUTO_EXECUTABLE_TYPES, TYPE_TO_CATEGORY, TYPE_TO_PLATFORM } from './agent-actor.config';
+import { buildTodoGuidePrompt } from './todo-guide.prompts';
+
+const HAIKU_MODEL = 'claude-haiku-4-5-20251001';
 
 interface Recommendation {
   type: string;
@@ -15,7 +19,8 @@ interface Recommendation {
 
 @Injectable()
 export class AgentActorService {
-  private readonly logger = new Logger(AgentActorService.name);
+  private readonly logger    = new Logger(AgentActorService.name);
+  private readonly anthropic = new Anthropic({ apiKey: process.env['ANTHROPIC_API_KEY'] });
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -59,9 +64,21 @@ export class AgentActorService {
 
     const iterationRow = await this.prisma.promptIteration.findUnique({
       where: { id: iterationId },
-      select: { client_id: true },
+      select: {
+        client_id: true,
+        client: {
+          select: {
+            brand_name: true,
+            city:       true,
+            vertical:   { select: { name: true } },
+          },
+        },
+      },
     });
-    const clientId = iterationRow?.client_id ?? '';
+    const clientId  = iterationRow?.client_id ?? '';
+    const brandName = iterationRow?.client.brand_name ?? 'Unknown Brand';
+    const city      = iterationRow?.client.city ?? 'India';
+    const vertical  = iterationRow?.client.vertical?.name ?? 'general';
 
     const recoResults = await this.prisma.agentRecoResult.findMany({
       where: { iteration_id: iterationId },
@@ -70,10 +87,24 @@ export class AgentActorService {
     let agentTaskCount = 0;
     let userTodoCount  = 0;
 
+    const seenTodoTitles = new Set<string>();
+    const seenTaskKeys   = new Set<string>();
+
+    const todoGuideJobs: Array<{
+      todoId:   string;
+      type:     string;
+      title:    string;
+      platform: string | null;
+      category: string;
+    }> = [];
+
     for (const result of recoResults) {
       const recommendations = result.recommendations as unknown as Recommendation[];
       for (const reco of recommendations) {
         if (AUTO_EXECUTABLE_TYPES.includes(reco.type)) {
+          const taskKey = `${reco.type}:${reco.description.trim().toLowerCase()}`;
+          if (seenTaskKeys.has(taskKey)) continue;
+          seenTaskKeys.add(taskKey);
           await this.prisma.agentTask.create({
             data: {
               iteration_id: iterationId,
@@ -84,11 +115,14 @@ export class AgentActorService {
           });
           agentTaskCount++;
         } else {
-          const category       = TYPE_TO_CATEGORY[reco.type] ?? 'other';
-          const platform       = TYPE_TO_PLATFORM[reco.type] ?? null;
-          const SOCIAL_TYPES   = ['social_media_post', 'social_post_draft'];
-          const sample_content = SOCIAL_TYPES.includes(reco.type) ? reco.description : null;
-          await this.prisma.userTodo.create({
+          const titleKey = reco.description.trim().toLowerCase();
+          if (seenTodoTitles.has(titleKey)) continue;
+          seenTodoTitles.add(titleKey);
+
+          const category = TYPE_TO_CATEGORY[reco.type] ?? 'other';
+          const platform = TYPE_TO_PLATFORM[reco.type] ?? null;
+
+          const todo = await this.prisma.userTodo.create({
             data: {
               iteration_id:   iterationId,
               client_id:      clientId,
@@ -97,17 +131,62 @@ export class AgentActorService {
               title:          reco.description,
               action_text:    reco.description,
               platform,
-              sample_content,
+              sample_content: null,
               is_done:        false,
             },
           });
           userTodoCount++;
+          todoGuideJobs.push({ todoId: todo.id, type: reco.type, title: reco.description, platform, category });
         }
       }
     }
 
     this.logger.log(`Iteration ${iterationId}: created ${agentTaskCount} AgentTasks, ${userTodoCount} UserTodos`);
+
+    // Generate guides fire-and-forget — page loads immediately, guides appear shortly after
+    if (todoGuideJobs.length > 0) {
+      this.generateTodoGuides(todoGuideJobs, { brandName, city, vertical }).catch((err: Error) =>
+        this.logger.error(`Todo guide generation failed for iteration ${iterationId}: ${err.message}`),
+      );
+    }
+
     return { agent_tasks: agentTaskCount, user_todos: userTodoCount };
+  }
+
+  private async generateTodoGuides(
+    jobs: Array<{ todoId: string; type: string; title: string; platform: string | null; category: string }>,
+    ctx:  { brandName: string; city: string; vertical: string },
+  ): Promise<void> {
+    const results = await Promise.allSettled(
+      jobs.map(async (job) => {
+        const prompt = buildTodoGuidePrompt({
+          brandName: ctx.brandName,
+          city:      ctx.city,
+          vertical:  ctx.vertical,
+          title:     job.title,
+          platform:  job.platform,
+          category:  job.category,
+        });
+
+        const response = await this.anthropic.messages.create({
+          model:      HAIKU_MODEL,
+          max_tokens: 600,
+          messages:   [{ role: 'user', content: prompt }],
+        });
+
+        const guide = response.content.find((b) => b.type === 'text')?.text?.trim() ?? '';
+        if (!guide) return;
+
+        await this.prisma.userTodo.update({
+          where: { id: job.todoId },
+          data:  { sample_content: guide },
+        });
+        this.logger.log(`Guide generated for todo ${job.todoId} (${job.category})`);
+      }),
+    );
+
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed > 0) this.logger.warn(`${failed}/${jobs.length} todo guides failed to generate`);
   }
 
   async listTodos(clientId: string, user: RequestUser) {

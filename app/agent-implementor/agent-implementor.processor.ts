@@ -64,10 +64,14 @@ export class AgentImplementorProcessor {
 
       if (task.type === 'content_generation') {
         output = await this.runContentGeneration(tenantId, client.id, payload);
-      } else if (task.type === 'schema_update') {
+      } else if (task.type === 'schema_update' || task.type === 'schema_markup') {
         output = await this.runSchemaUpdate(client);
       } else if (task.type === 'social_post_draft') {
         output = await this.runSocialPostDraft(client.brand_name, payload.description);
+      } else if (task.type === 'pr_outreach') {
+        output = await this.runPrOutreach(client.brand_name, client.vertical.name, client.city, payload.description);
+      } else if (task.type === 'review_request') {
+        output = await this.runReviewRequest(client.brand_name, client.city, client.vertical.name);
       } else {
         throw new Error(`Unknown task type: ${task.type}`);
       }
@@ -178,5 +182,86 @@ Use @type LocalBusiness (or the most specific subtype). Include name, url, addre
     const linkedin = linkedinRes.content.find((b) => b.type === 'text')?.text?.trim() ?? '';
     const twitter = twitterRes.content.find((b) => b.type === 'text')?.text?.trim() ?? '';
     return { linkedin, twitter };
+  }
+
+  private async runPrOutreach(
+    brandName:   string,
+    vertical:    string,
+    city:        string,
+    description: string,
+  ): Promise<Record<string, string>> {
+    const response = await this.anthropic.messages.create({
+      model:      AGENT_HAIKU_MODEL,
+      max_tokens: 800,
+      messages: [
+        {
+          role: 'user',
+          content: `Write a press release draft for ${brandName}, a ${vertical} company in ${city}.
+Topic: ${description}
+
+Return EXACTLY this structure:
+
+HEADLINE:
+<compelling press release headline>
+
+SUBHEADLINE:
+<one supporting sentence>
+
+BODY:
+<3 short paragraphs, inverted pyramid, factual, 150-200 words total>
+
+QUOTE:
+"<spokesperson quote>" — [Name], [Title], ${brandName}
+
+BOILERPLATE:
+<2-sentence company description for end of press release>
+
+TARGET PUBLICATIONS:
+1. <Indian publication name>
+2. <Indian publication name>
+3. <Indian publication name>`,
+        },
+      ],
+    });
+    const draft = response.content.find((b) => b.type === 'text')?.text?.trim() ?? '';
+    return { pressReleaseDraft: draft };
+  }
+
+  private async runReviewRequest(
+    brandName: string,
+    city:      string,
+    vertical:  string,
+  ): Promise<Record<string, string>> {
+    const response = await this.anthropic.messages.create({
+      model:      AGENT_HAIKU_MODEL,
+      max_tokens: 600,
+      messages: [
+        {
+          role: 'user',
+          content: `Write review request templates for ${brandName}, a ${vertical} company in ${city}.
+
+Return EXACTLY this structure:
+
+WHATSAPP TEMPLATE:
+<friendly WhatsApp message asking for a review, under 80 words, include a placeholder [CUSTOMER_NAME]>
+
+EMAIL SUBJECT:
+<email subject line>
+
+EMAIL BODY:
+<email body, under 80 words, professional but warm, include [CUSTOMER_NAME] placeholder>
+
+TARGET PLATFORMS:
+1. Google Business Profile
+2. <vertical-specific platform 1>
+3. <vertical-specific platform 2>
+
+TIP:
+<one sentence on when to send these for best results>`,
+        },
+      ],
+    });
+    const templates = response.content.find((b) => b.type === 'text')?.text?.trim() ?? '';
+    return { reviewRequestTemplates: templates };
   }
 }
