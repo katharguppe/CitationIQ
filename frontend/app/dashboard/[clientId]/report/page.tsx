@@ -4,6 +4,7 @@ import { apiFetch } from '@/lib/api';
 import type { AgentReport } from '@/lib/types';
 import ReportClient from './ReportClient';
 import RunAgentButton from './RunAgentButton';
+import GeneratePromptsButton from './GeneratePromptsButton';
 
 export default async function ReportPage({ params }: { params: { clientId: string } }) {
   const token = cookies().get('aeo_access_token')?.value;
@@ -28,7 +29,10 @@ export default async function ReportPage({ params }: { params: { clientId: strin
             Competitive analysis from your latest agent run — insights, actions, and what to do next
           </p>
         </div>
-        <RunAgentButton clientId={params.clientId} />
+        <div className="flex items-center gap-2">
+          <GeneratePromptsButton clientId={params.clientId} />
+          <RunAgentButton clientId={params.clientId} />
+        </div>
       </div>
 
       {report === null ? (

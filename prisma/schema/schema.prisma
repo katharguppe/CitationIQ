@@ -372,9 +372,9 @@ model Prompt {
   created_at  DateTime   @default(now())
   updated_at  DateTime   @updatedAt
 
-  vertical        Vertical?       @relation(fields: [vertical_id], references: [id])
-  tenant          Tenant?         @relation(fields: [tenant_id], references: [id])
-  client          Client?         @relation(fields: [client_id], references: [id])
+  vertical           Vertical?         @relation(fields: [vertical_id], references: [id])
+  tenant             Tenant?           @relation(fields: [tenant_id], references: [id])
+  client             Client?           @relation(fields: [client_id], references: [id])
   prompt_runs        PromptRun[]
   content_outputs    ContentOutput[]
   agent_reco_results AgentRecoResult[]
@@ -429,7 +429,7 @@ model PromptIteration {
   completed_at     DateTime?
   status           String    @default("running")
 
-  client             Client             @relation(fields: [client_id], references: [id])
+  client             Client            @relation(fields: [client_id], references: [id])
   prompt_runs        PromptRun[]
   agent_reco_results AgentRecoResult[]
   agent_tasks        AgentTask[]
@@ -528,10 +528,10 @@ model AgentRecoResult {
   id                String   @id @default(cuid())
   iteration_id      String
   prompt_id         String
-  competitors_found Json     // String[]
-  why_they_rank     Json     // String[]
-  why_we_are_low    Json     // String[]
-  recommendations   Json     // { type, priority, description, effort, expected_impact }[]
+  competitors_found Json // String[]
+  why_they_rank     Json // String[]
+  why_we_are_low    Json // String[]
+  recommendations   Json // { type, priority, description, effort, expected_impact }[]
   sentiment_summary String
   created_at        DateTime @default(now())
 
@@ -550,9 +550,9 @@ model AgentRecoResult {
 model AgentTask {
   id           String   @id @default(cuid())
   iteration_id String
-  type         String   // content_generation | schema_update | social_post_draft
+  type         String // content_generation | schema_update | social_post_draft
   payload      Json
-  status       String   @default("pending")  // pending | running | done | failed
+  status       String   @default("pending") // pending | running | done | failed
   output       Json?
   created_at   DateTime @default(now())
 
@@ -570,8 +570,8 @@ model UserTodo {
   id             String   @id @default(cuid())
   iteration_id   String
   client_id      String
-  priority       Int      // 1 = high, 2 = medium, 3 = low
-  category       String   // social_media | pr | content | aggregator | other
+  priority       Int // 1 = high, 2 = medium, 3 = low
+  category       String // social_media | pr | content | aggregator | other
   title          String
   action_text    String
   platform       String?

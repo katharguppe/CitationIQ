@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ClipboardList, Loader2, X } from 'lucide-react';
+import { ClipboardList, Loader2, X, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AgentReportTask } from '@/lib/types';
 
@@ -31,9 +31,17 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function ActionsTab({ tasks: initialTasks }: Props) {
-  const [tasks, setTasks]         = useState<AgentReportTask[]>(initialTasks);
-  const [approving, setApproving] = useState<string | null>(null);
+  const [tasks, setTasks]           = useState<AgentReportTask[]>(initialTasks);
+  const [approving, setApproving]   = useState<string | null>(null);
   const [dismissing, setDismissing] = useState<string | null>(null);
+  const [expanded, setExpanded]     = useState<string | null>(null);
+  const [copied, setCopied]         = useState<string | null>(null);
+
+  function handleCopy(taskId: string, text: string) {
+    void navigator.clipboard.writeText(text);
+    setCopied(taskId);
+    setTimeout(() => setCopied(null), 2000);
+  }
 
   async function handleApprove(taskId: string) {
     setApproving(taskId);
@@ -117,6 +125,35 @@ export default function ActionsTab({ tasks: initialTasks }: Props) {
                 </button>
               </div>
             )}
+
+            {task.status === 'done' && task.output && (() => {
+              const outputText = Object.values(task.output as Record<string, string>).join('\n\n');
+              return (
+                <div className="mt-3">
+                  <button
+                    onClick={() => setExpanded(expanded === task.id ? null : task.id)}
+                    className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+                  >
+                    {expanded === task.id ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    {expanded === task.id ? 'Hide output' : 'View generated output'}
+                  </button>
+                  {expanded === task.id && (
+                    <div className="mt-2 relative">
+                      <pre className="text-xs bg-slate-50 border border-slate-200 rounded p-3 whitespace-pre-wrap text-slate-700 font-mono max-h-80 overflow-y-auto">
+                        {outputText}
+                      </pre>
+                      <button
+                        onClick={() => handleCopy(task.id, outputText)}
+                        className="absolute top-2 right-2 flex items-center gap-1 text-xs px-2 py-1 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      >
+                        {copied === task.id ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}
+                        {copied === task.id ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         );
       })}

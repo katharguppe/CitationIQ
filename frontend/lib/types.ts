@@ -236,6 +236,7 @@ export interface AgentReportTask {
   type:    string;
   status:  string;
   payload: Record<string, unknown>;
+  output:  Record<string, string> | null;
 }
 
 export interface PerPromptReco {

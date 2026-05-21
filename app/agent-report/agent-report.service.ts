@@ -32,7 +32,7 @@ export interface AgentReportResponse {
   competitors_found:    string[];
   per_prompt:           PerPromptReco[];
   iteration_history:    IterationHistoryRow[];
-  agent_tasks: { id: string; type: string; status: string; payload: unknown; }[];
+  agent_tasks: { id: string; type: string; status: string; payload: unknown; output: unknown; }[];
   user_todos: {
     id: string; iteration_id: string; client_id: string; priority: number; category: string;
     title: string; action_text: string; platform: string | null; sample_content: string | null;
@@ -197,7 +197,7 @@ export class AgentReportService {
     // Agent tasks
     const agent_tasks = await this.prisma.agentTask.findMany({
       where:   { iteration_id: iterationId },
-      select:  { id: true, type: true, status: true, payload: true },
+      select:  { id: true, type: true, status: true, payload: true, output: true },
       orderBy: { created_at: 'asc' },
     });
 

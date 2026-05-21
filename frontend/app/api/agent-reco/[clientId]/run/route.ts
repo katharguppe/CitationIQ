@@ -20,6 +20,9 @@ export async function POST(
     return NextResponse.json({ error: 'API unreachable' }, { status: 502 });
   }
 
-  if (!res.ok) return NextResponse.json({ error: 'API error' }, { status: res.status });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    return NextResponse.json({ error: (body as { message?: string }).message ?? 'API error' }, { status: res.status });
+  }
   return NextResponse.json(await res.json());
 }
