@@ -80,10 +80,10 @@ describe('IterationService', () => {
       await service.setCounter('c1', 'iter1', 125);
 
       expect(mockRedis.set).toHaveBeenCalledWith(
-        'iteration:c1:current', 'iter1', 'EX', 7200,
+        'iter:iter1:remaining', 125, 'EX', 7200,
       );
       expect(mockRedis.set).toHaveBeenCalledWith(
-        'iteration:c1:remaining', 125, 'EX', 7200,
+        'iteration:c1:current', 'iter1', 'EX', 7200,
       );
     });
   });
@@ -95,7 +95,7 @@ describe('IterationService', () => {
 
       await service.tick('c1', 'iter1');
 
-      expect(mockRedis.decr).toHaveBeenCalledWith('iteration:c1:remaining');
+      expect(mockRedis.decr).toHaveBeenCalledWith('iter:iter1:remaining');
       expect(completeSpy).not.toHaveBeenCalled();
     });
 
@@ -105,7 +105,7 @@ describe('IterationService', () => {
 
       await service.tick('c1', 'iter1');
 
-      expect(completeSpy).toHaveBeenCalledWith('iter1', 'c1');
+      expect(completeSpy).toHaveBeenCalledWith('iter1');
     });
 
     it('calls complete() when counter goes negative (safety net)', async () => {
@@ -114,14 +114,14 @@ describe('IterationService', () => {
 
       await service.tick('c1', 'iter1');
 
-      expect(completeSpy).toHaveBeenCalledWith('iter1', 'c1');
+      expect(completeSpy).toHaveBeenCalledWith('iter1');
     });
   });
 
   describe('complete()', () => {
     it('updates DB status to completed with completed_at', async () => {
       mockPrisma.promptIteration.update.mockResolvedValue({});
-      mockRedis.del.mockResolvedValue(2);
+      mockRedis.del.mockResolvedValue(1);
 
       await service.complete('iter1');
 
@@ -131,16 +131,13 @@ describe('IterationService', () => {
       });
     });
 
-    it('deletes both Redis keys', async () => {
+    it('deletes the iteration Redis key', async () => {
       mockPrisma.promptIteration.update.mockResolvedValue({});
-      mockRedis.del.mockResolvedValue(2);
+      mockRedis.del.mockResolvedValue(1);
 
       await service.complete('iter1');
 
-      expect(mockRedis.del).toHaveBeenCalledWith(
-        'iteration:c1:current',
-        'iteration:c1:remaining',
-      );
+      expect(mockRedis.del).toHaveBeenCalledWith('iter:iter1:remaining');
     });
 
     it('does not call DB update when Redis keys already deleted (idempotency guard)', async () => {

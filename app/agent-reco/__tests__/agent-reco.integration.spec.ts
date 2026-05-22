@@ -24,12 +24,11 @@ function seedTestJwtKeys(): void {
 }
 seedTestJwtKeys();
 
-jest.mock('@anthropic-ai/sdk', () => {
-  const mockCreate = jest.fn().mockResolvedValue({
-    content: [
-      {
-        type: 'text',
-        text: JSON.stringify([
+const mockGroqCreate = jest.fn().mockResolvedValue({
+  choices: [
+    {
+      message: {
+        content: JSON.stringify([
           {
             prompt_id: 'PROMPT_ID_PLACEHOLDER',
             competitors_found: ['Maruti Suzuki'],
@@ -37,7 +36,7 @@ jest.mock('@anthropic-ai/sdk', () => {
             why_we_are_low: ['No FAQ schema'],
             recommendations: [
               {
-                type: 'schema',
+                type: 'schema_markup',
                 priority: 1,
                 description: 'Add FAQPage JSON-LD',
                 effort: 'low',
@@ -48,14 +47,15 @@ jest.mock('@anthropic-ai/sdk', () => {
           },
         ]),
       },
-    ],
-  });
-  const MockClass = jest.fn().mockImplementation(() => ({
-    messages: { create: mockCreate },
-  }));
-  (MockClass as unknown as Record<string, unknown>)._mockCreate = mockCreate;
-  return { __esModule: true, default: MockClass, Anthropic: MockClass };
+    },
+  ],
 });
+
+jest.mock('groq-sdk', () => ({
+  default: jest.fn().mockImplementation(() => ({
+    chat: { completions: { create: mockGroqCreate } },
+  })),
+}));
 
 describe('AgentReco Integration', () => {
   let app: INestApplication;
@@ -73,6 +73,8 @@ describe('AgentReco Integration', () => {
     prisma = moduleRef.get<PrismaService>(PrismaService);
 
     // Clean up before test
+    await prisma.agentTask.deleteMany({ where: { iteration: { id: { startsWith: 'test-iter-reco' } } } });
+    await prisma.userTodo.deleteMany({ where: { iteration: { id: { startsWith: 'test-iter-reco' } } } });
     await prisma.agentRecoResult.deleteMany({ where: { iteration_id: { startsWith: 'test-iter-reco' } } });
     await prisma.promptRun.deleteMany({ where: { iteration: { id: { startsWith: 'test-iter-reco' } } } });
     await prisma.promptIteration.deleteMany({ where: { id: { startsWith: 'test-iter-reco' } } });
@@ -156,29 +158,29 @@ describe('AgentReco Integration', () => {
     });
 
     // Patch mock to return correct prompt_id now that we have it
-    const sdkModule = jest.requireMock('@anthropic-ai/sdk');
-    const MockClass = sdkModule.default as jest.Mock & { _mockCreate: jest.Mock };
-    const mockCreate = MockClass._mockCreate;
-    mockCreate.mockResolvedValue({
-      content: [
+    mockGroqCreate.mockResolvedValue({
+      choices: [
         {
-          type: 'text',
-          text: JSON.stringify([
-            {
-              prompt_id: promptId,
-              competitors_found: ['Maruti Suzuki'],
-              why_they_rank: ['Has FAQ schema'],
-              why_we_are_low: ['No FAQ schema'],
-              recommendations: [{ type: 'schema', priority: 1, description: 'Add FAQPage JSON-LD', effort: 'low', expected_impact: 'high' }],
-              sentiment_summary: 'Client not cited in any run',
-            },
-          ]),
+          message: {
+            content: JSON.stringify([
+              {
+                prompt_id: promptId,
+                competitors_found: ['Maruti Suzuki'],
+                why_they_rank: ['Has FAQ schema'],
+                why_we_are_low: ['No FAQ schema'],
+                recommendations: [{ type: 'schema_markup', priority: 1, description: 'Add FAQPage JSON-LD', effort: 'low', expected_impact: 'high' }],
+                sentiment_summary: 'Client not cited in any run',
+              },
+            ]),
+          },
         },
       ],
     });
   }, 30000);
 
   afterAll(async () => {
+    await prisma.agentTask.deleteMany({ where: { iteration_id: iterationId } });
+    await prisma.userTodo.deleteMany({ where: { iteration_id: iterationId } });
     await prisma.agentRecoResult.deleteMany({ where: { iteration_id: iterationId } });
     await prisma.promptRun.deleteMany({ where: { iteration_id: iterationId } });
     await prisma.promptIteration.deleteMany({ where: { id: iterationId } });
@@ -200,13 +202,13 @@ describe('AgentReco Integration', () => {
     expect(rows[0].prompt_id).toBe(promptId);
   });
 
-  it('POST /agent-reco/:iterationId is idempotent on second call', async () => {
+  it('POST /agent-reco/:iterationId upserts on second call (overwrites)', async () => {
     const res = await request(app.getHttpServer())
       .post(`/agent-reco/${iterationId}`)
       .set('Authorization', `Bearer ${authToken}`)
       .expect(201);
 
-    expect(res.body.saved).toBe(0);
+    expect(res.body.saved).toBe(1);
   });
 
   it('GET /agent-reco/:iterationId returns all results for the iteration', async () => {

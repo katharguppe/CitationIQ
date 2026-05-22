@@ -14,6 +14,7 @@ import * as express from 'express';
 import { ClientsController } from '../clients.controller';
 import { ClientsService } from '../clients.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AgentPromptGeneratorService } from '../../prompt-engine/agent-prompt-generator.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
@@ -73,6 +74,7 @@ async function buildApp(overrides: {
     providers: [
       ClientsService,
       { provide: PrismaService, useValue: prismaMock },
+      { provide: AgentPromptGeneratorService, useValue: {} },
     ],
   })
     .overrideGuard(JwtAuthGuard)

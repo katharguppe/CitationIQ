@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClientsService } from '../clients.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AgentPromptGeneratorService } from '../../prompt-engine/agent-prompt-generator.service';
 import { NotFoundException } from '@nestjs/common';
 
 describe('ClientsService', () => {
@@ -19,10 +20,8 @@ describe('ClientsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ClientsService,
-        {
-          provide: PrismaService,
-          useValue: mockPrismaService,
-        },
+        { provide: PrismaService, useValue: mockPrismaService },
+        { provide: AgentPromptGeneratorService, useValue: {} },
       ],
     }).compile();
 

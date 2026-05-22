@@ -8,6 +8,7 @@ import { NotificationTrigger } from '../helpers/notification-trigger';
 import { DownstreamTrigger } from '../helpers/downstream-trigger';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ContentAgentService } from '../../content-agent/content-agent.service';
+import { DiagnosticsService } from '../../diagnostics/diagnostics.service';
 
 describe('WeeklyBriefService', () => {
   let service: WeeklyBriefService;
@@ -73,9 +74,11 @@ describe('WeeklyBriefService', () => {
         },
         {
           provide: ContentAgentService,
-          useValue: {
-            generateContent: jest.fn(),
-          },
+          useValue: { generateContent: jest.fn() },
+        },
+        {
+          provide: DiagnosticsService,
+          useValue: { runGapReport: jest.fn() },
         },
       ],
     }).compile();

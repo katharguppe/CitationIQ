@@ -24,7 +24,7 @@ const mockIteration = {
 };
 
 const mockPrisma = {
-  promptIteration: { findFirst: jest.fn() },
+  promptIteration: { findFirst: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
   promptRun:       { findMany: jest.fn(), groupBy: jest.fn() },
   brandMention:    { findMany: jest.fn() },
   client:          { findUnique: jest.fn() },
@@ -32,6 +32,7 @@ const mockPrisma = {
   agentRecoResult: { findMany: jest.fn() },
   agentTask:       { findMany: jest.fn() },
   userTodo:        { findMany: jest.fn() },
+  prompt:          { findMany: jest.fn() },
 };
 
 describe('AgentReportService', () => {
@@ -63,6 +64,7 @@ describe('AgentReportService', () => {
 
   it('returns report shape with all sections', async () => {
     mockPrisma.promptIteration.findFirst.mockResolvedValue(mockIteration);
+    mockPrisma.promptIteration.findUnique.mockResolvedValue(mockIteration);
     mockPrisma.promptRun.findMany.mockResolvedValue([
       { id: 'run_1', engine: 'chatgpt', prompt_id: 'p1' },
       { id: 'run_2', engine: 'perplexity', prompt_id: 'p1' },
@@ -73,11 +75,19 @@ describe('AgentReportService', () => {
     ]);
     mockPrisma.agentRecoResult.findMany.mockResolvedValue([
       {
+        prompt_id: 'p1',
+        competitors_found: ['Competitor A'],
         why_they_rank: ['Better FAQ schema', 'More PR coverage'],
+        why_we_are_low: ['No FAQ schema'],
+        sentiment_summary: 'Low',
         recommendations: [],
       },
       {
+        prompt_id: 'p1',
+        competitors_found: ['Competitor A'],
         why_they_rank: ['Better FAQ schema', 'Higher DA'],
+        why_we_are_low: ['Thin content'],
+        sentiment_summary: 'Low',
         recommendations: [],
       },
     ]);
@@ -87,6 +97,10 @@ describe('AgentReportService', () => {
       { id: 'task_1', type: 'content_generation', status: 'pending', payload: {} },
     ]);
     mockPrisma.userTodo.findMany.mockResolvedValue([]);
+    mockPrisma.prompt.findMany.mockResolvedValue([
+      { id: 'p1', text: 'Which car brand is best?' },
+    ]);
+    mockPrisma.promptIteration.findMany.mockResolvedValue([mockIteration]);
 
     const report = await service.getReport(CLIENT_ID, MOCK_USER);
 

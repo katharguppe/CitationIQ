@@ -1,15 +1,18 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AiEngine } from '@prisma/client';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CostTrackerService } from './cost/cost-tracker.service';
+import { IterationService } from './iteration/iteration.service';
 import { PromptEngineService } from './prompt-engine.service';
 import { PromptRunQueueService } from './queue/prompt-run.queue';
 
 const mockPrisma = {
   client: { findFirst: jest.fn() },
   prompt: { findMany: jest.fn() },
+  promptRun: { count: jest.fn().mockResolvedValue(0) },
 };
 
 const mockQueue = { enqueue: jest.fn() };
@@ -28,6 +31,8 @@ describe('PromptEngineService.triggerClientRun', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: PromptRunQueueService, useValue: mockQueue },
         { provide: CostTrackerService, useValue: mockCostTracker },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
+        { provide: IterationService, useValue: { create: jest.fn(), setCounter: jest.fn() } },
       ],
     }).compile();
 
@@ -37,22 +42,22 @@ describe('PromptEngineService.triggerClientRun', () => {
 
   const mockClient = { id: 'c1', tenant_id: 'tenant1', vertical_id: 'v1' };
   const mockPrompts = [{ id: 'p1' }, { id: 'p2' }];
-  const DEFAULT_ENGINES = [AiEngine.chatgpt, AiEngine.perplexity, AiEngine.gemini, AiEngine.claude, AiEngine.cerebras];
+  const DEFAULT_ENGINES = [AiEngine.chatgpt, AiEngine.claude, AiEngine.cerebras];
 
-  it('enqueues all active prompts for the client across 5 default engines (including Cerebras)', async () => {
+  it('enqueues all active prompts for the client across 3 default engines (including Cerebras)', async () => {
     mockPrisma.client.findFirst.mockResolvedValue(mockClient);
     mockPrisma.prompt.findMany.mockResolvedValue(mockPrompts);
     mockQueue.enqueue
-      .mockResolvedValueOnce(['r1', 'r2', 'r3', 'r4', 'r5'])
-      .mockResolvedValueOnce(['r6', 'r7', 'r8', 'r9', 'r10']);
+      .mockResolvedValueOnce(['r1', 'r2', 'r3'])
+      .mockResolvedValueOnce(['r4', 'r5', 'r6']);
 
     const result = await service.triggerClientRun('c1', TENANT_USER);
 
     expect(mockQueue.enqueue).toHaveBeenCalledTimes(2);
     expect(mockQueue.enqueue).toHaveBeenCalledWith('p1', 'c1', 'tenant1', DEFAULT_ENGINES);
     expect(mockQueue.enqueue).toHaveBeenCalledWith('p2', 'c1', 'tenant1', DEFAULT_ENGINES);
-    expect(result.enqueued).toBe(10);
-    expect(result.runIds).toEqual(['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10']);
+    expect(result.enqueued).toBe(6);
+    expect(result.runIds).toEqual(['r1', 'r2', 'r3', 'r4', 'r5', 'r6']);
   });
 
   it('queries prompts scoped to the client vertical including platform prompts', async () => {
@@ -91,10 +96,10 @@ describe('PromptEngineService.triggerClientRun', () => {
   it('super_admin can trigger runs for any tenant client', async () => {
     mockPrisma.client.findFirst.mockResolvedValue({ ...mockClient, tenant_id: 'other-tenant' });
     mockPrisma.prompt.findMany.mockResolvedValue([{ id: 'p1' }]);
-    mockQueue.enqueue.mockResolvedValue(['r1', 'r2', 'r3', 'r4']);
+    mockQueue.enqueue.mockResolvedValue(['r1', 'r2', 'r3']);
 
     const result = await service.triggerClientRun('c1', SUPER_USER);
 
-    expect(result.enqueued).toBe(4);
+    expect(result.enqueued).toBe(3);
   });
 });
