@@ -147,6 +147,12 @@ export async function seedVerticals(prisma: PrismaClient) {
         },
       ],
       wikidata_entity_type: 'Q124757',
+      news_rss_feeds: [
+        { url: 'https://economictimes.indiatimes.com/industry/services/property-/-cstruction/rssfeeds/13357270.cms', name: 'ET Realty' },
+        { url: 'https://www.99acres.com/real-estate-news/rss.xml', name: '99acres News' },
+        { url: 'https://www.magicbricks.com/blog/feed', name: 'MagicBricks Blog' },
+        { url: 'https://housing.com/news/feed/', name: 'Housing.com News' },
+      ],
       review_platforms: [
         { name: 'Google My Business', type: 'api', config: {} },
         { name: '99acres Reviews', type: 'scrape', config: { base_url: 'https://www.99acres.com' } },
@@ -206,6 +212,11 @@ export async function seedVerticals(prisma: PrismaClient) {
         },
       ],
       wikidata_entity_type: 'Q4830453',
+      news_rss_feeds: [
+        { url: 'https://economictimes.indiatimes.com/jobs/rssfeeds/1413652.cms', name: 'ET Jobs' },
+        { url: 'https://www.peoplematters.in/rss/all', name: 'People Matters' },
+        { url: 'https://www.business-standard.com/rss/companies-101.rss', name: 'Business Standard HR' },
+      ],
       review_platforms: [
         { name: 'Google My Business', type: 'api', config: {} },
         { name: 'AmbitionBox', type: 'scrape', config: { base_url: 'https://www.ambitionbox.com' } },
@@ -265,6 +276,11 @@ export async function seedVerticals(prisma: PrismaClient) {
         },
       ],
       wikidata_entity_type: 'Q891723',
+      news_rss_feeds: [
+        { url: 'https://economictimes.indiatimes.com/tech/technology/rssfeeds/13357270.cms', name: 'ET Tech' },
+        { url: 'https://nasscom.in/rss.xml', name: 'NASSCOM' },
+        { url: 'https://www.business-standard.com/rss/technology-108.rss', name: 'Business Standard Tech' },
+      ],
       review_platforms: [
         { name: 'Google My Business', type: 'api', config: {} },
         { name: 'LinkedIn Company Reviews', type: 'scrape', config: { base_url: 'https://www.linkedin.com' } },
