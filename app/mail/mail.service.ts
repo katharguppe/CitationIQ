@@ -252,7 +252,7 @@ export class MailService {
    */
   private renderNotificationEmail(
     notification: NotificationResponseDto,
-    tenant: any,
+    _tenant: any,
   ): string {
     return `
       <html>

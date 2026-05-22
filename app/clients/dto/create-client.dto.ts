@@ -6,7 +6,6 @@ import {
   IsOptional,
   ValidateNested,
   ArrayMaxSize,
-  IsObject,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { DigitalHandlesDto } from './update-client-profile.dto';

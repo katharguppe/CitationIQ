@@ -1,6 +1,5 @@
 ﻿import { Test, TestingModule } from "@nestjs/testing";
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CompetitorsService } from "../competitors.service";
 import { getBaselineCompetitorsForVertical } from "../seed/competitors.seed";

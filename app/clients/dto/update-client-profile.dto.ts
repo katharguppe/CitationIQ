@@ -1,5 +1,4 @@
 import {
-  IsObject,
   IsOptional,
   IsString,
   MaxLength,

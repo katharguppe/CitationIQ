@@ -129,7 +129,7 @@ export class PromptEngineService {
     return this.queue.getQueueStats();
   }
 
-  async flushWaiting(user: RequestUser) {
+  async flushWaiting(_user: RequestUser) {
     return this.queue.flushWaiting();
   }
 

@@ -1,7 +1,7 @@
 // app/agent-reco/__tests__/agent-reco.service.spec.ts
 
 import { Test } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { AgentRecoService } from '../agent-reco.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AgentActorService } from '../../agent-actor/agent-actor.service';

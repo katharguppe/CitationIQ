@@ -119,7 +119,7 @@ export class ExtractionService {
               domain: url.hostname,
               citedUrl: mention.cited_url,
             });
-          } catch (err) {
+          } catch {
             // Invalid URL, skip event
           }
         }
