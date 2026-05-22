@@ -6,11 +6,19 @@ import { toast } from 'sonner';
 import { proxyFetch } from '@/lib/api';
 import { fmt } from '@/lib/utils';
 import type { PromptAnalysis } from '@/lib/types';
-import { ChevronUp, ChevronDown, Play } from 'lucide-react';
+import { ChevronUp, ChevronDown, Play, Loader2 } from 'lucide-react';
+import GeneratePromptsButton from './GeneratePromptsButton';
 
 interface Props {
   clientId: string;
   initial: PromptAnalysis[] | null;
+}
+
+interface PromptRun {
+  id: string;
+  engine: string;
+  raw_response: string | null;
+  ran_at: string;
 }
 
 type SortKey = 'citation_rate' | 'run_count';
@@ -20,6 +28,14 @@ const INTENT_BADGE: Record<string, string> = {
   navigational: 'bg-purple-100 text-purple-700',
   transactional: 'bg-emerald-100 text-emerald-700',
   commercial: 'bg-amber-100 text-amber-700',
+};
+
+const ENGINE_LABEL: Record<string, string> = {
+  chatgpt: 'ChatGPT',
+  perplexity: 'Perplexity',
+  gemini: 'Gemini',
+  claude: 'Claude',
+  cerebras: 'Cerebras',
 };
 
 export default function PromptsClient({ clientId, initial }: Props) {
@@ -32,6 +48,10 @@ export default function PromptsClient({ clientId, initial }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('citation_rate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [running, setRunning] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [runs, setRuns] = useState<PromptRun[]>([]);
+  const [runsLoading, setRunsLoading] = useState(false);
+  const [activeEngine, setActiveEngine] = useState<string | null>(null);
 
   async function handleRunPrompts() {
     setRunning(true);
@@ -47,6 +67,30 @@ export default function PromptsClient({ clientId, initial }: Props) {
       toast.error('Failed to queue prompt runs — try again');
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function handleRowClick(promptId: string) {
+    if (expandedId === promptId) {
+      setExpandedId(null);
+      setRuns([]);
+      setActiveEngine(null);
+      return;
+    }
+    setExpandedId(promptId);
+    setRuns([]);
+    setActiveEngine(null);
+    setRunsLoading(true);
+    try {
+      const res = await fetch(`/api/analytics/${clientId}/prompts/${promptId}/runs`);
+      if (!res.ok) throw new Error('Failed to load answers');
+      const data = await res.json() as PromptRun[];
+      setRuns(data);
+      if (data.length > 0) setActiveEngine(data[0].engine);
+    } catch {
+      toast.error('Could not load answers for this prompt');
+    } finally {
+      setRunsLoading(false);
     }
   }
 
@@ -73,21 +117,26 @@ export default function PromptsClient({ clientId, initial }: Props) {
       : <ChevronUp className="w-3 h-3 text-slate-600" />;
   }
 
+  const activeRun = runs.find(r => r.engine === activeEngine);
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Prompt-Level Analysis</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Citation rate per prompt (last 30 days)</p>
+          <p className="text-sm text-slate-500 mt-0.5">Citation rate per prompt (last 30 days) — click a row to see answers</p>
         </div>
-        <button
-          onClick={handleRunPrompts}
-          disabled={running}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
-        >
-          <Play size={14} className={running ? 'animate-pulse' : ''} />
-          {running ? 'Queueing…' : 'Run Prompts'}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <GeneratePromptsButton clientId={clientId} />
+          <button
+            onClick={handleRunPrompts}
+            disabled={running}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            <Play size={14} className={running ? 'animate-pulse' : ''} />
+            {running ? 'Queueing…' : 'Run Prompts'}
+          </button>
+        </div>
       </div>
 
       {isLoading && !data && (
@@ -99,60 +148,113 @@ export default function PromptsClient({ clientId, initial }: Props) {
       )}
 
       {data && data.length > 0 && (
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden overflow-x-auto">
-        <table className="w-full text-sm min-w-[640px]">
-          <thead>
-            <tr className="border-b border-slate-100 bg-slate-50 text-left">
-              <th className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide w-1/2">
-                Prompt
-              </th>
-              <th className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide">
-                Intent
-              </th>
-              <th
-                className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide cursor-pointer select-none"
-                onClick={() => toggleSort('citation_rate')}
-              >
-                <span className="flex items-center gap-1">Citation Rate <SortIcon col="citation_rate" /></span>
-              </th>
-              <th
-                className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide cursor-pointer select-none"
-                onClick={() => toggleSort('run_count')}
-              >
-                <span className="flex items-center gap-1">Runs <SortIcon col="run_count" /></span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {sorted.map((p, i) => (
-              <tr key={i} className="hover:bg-slate-50 transition-colors">
-                <td className="px-4 py-3 text-slate-800 max-w-xs">
-                  <p className="truncate" title={p.text}>{p.text}</p>
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-medium ${INTENT_BADGE[p.intent_type] ?? 'bg-slate-100 text-slate-600'}`}
-                  >
-                    {p.intent_type.replace(/_/g, ' ')}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-blue-500 rounded-full"
-                        style={{ width: `${(p.citation_rate / maxRate) * 100}%` }}
-                      />
-                    </div>
-                    <span className="text-slate-700 tabular-nums">{fmt(p.citation_rate)}%</span>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-slate-600 tabular-nums">{p.run_count}</td>
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden overflow-x-auto">
+          <table className="w-full text-sm min-w-[640px]">
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50 text-left">
+                <th className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide w-1/2">
+                  Prompt
+                </th>
+                <th className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide">
+                  Intent
+                </th>
+                <th
+                  className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide cursor-pointer select-none"
+                  onClick={() => toggleSort('citation_rate')}
+                >
+                  <span className="flex items-center gap-1">Citation Rate <SortIcon col="citation_rate" /></span>
+                </th>
+                <th
+                  className="px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wide cursor-pointer select-none"
+                  onClick={() => toggleSort('run_count')}
+                >
+                  <span className="flex items-center gap-1">Runs <SortIcon col="run_count" /></span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {sorted.map((p) => (
+                <>
+                  <tr
+                    key={p.prompt_id}
+                    onClick={() => handleRowClick(p.prompt_id)}
+                    className="hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    <td className="px-4 py-3 text-slate-800 max-w-xs">
+                      <div className="flex items-center gap-2">
+                        {expandedId === p.prompt_id
+                          ? <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          : <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                        <p className="truncate" title={p.text}>{p.text}</p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full font-medium ${INTENT_BADGE[p.intent_type] ?? 'bg-slate-100 text-slate-600'}`}
+                      >
+                        {p.intent_type.replace(/_/g, ' ')}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-blue-500 rounded-full"
+                            style={{ width: `${(p.citation_rate / maxRate) * 100}%` }}
+                          />
+                        </div>
+                        <span className="text-slate-700 tabular-nums">{fmt(p.citation_rate)}%</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 tabular-nums">{p.run_count}</td>
+                  </tr>
+
+                  {expandedId === p.prompt_id && (
+                    <tr key={`${p.prompt_id}-expanded`}>
+                      <td colSpan={4} className="px-4 py-4 bg-slate-50 border-b border-slate-100">
+                        {runsLoading && (
+                          <div className="flex items-center gap-2 text-slate-400 text-sm">
+                            <Loader2 size={14} className="animate-spin" />
+                            Loading answers…
+                          </div>
+                        )}
+
+                        {!runsLoading && runs.length === 0 && (
+                          <p className="text-slate-400 text-sm">No completed runs yet for this prompt.</p>
+                        )}
+
+                        {!runsLoading && runs.length > 0 && (
+                          <div className="space-y-3">
+                            <div className="flex gap-2 flex-wrap">
+                              {runs.map(r => (
+                                <button
+                                  key={r.engine}
+                                  onClick={(e) => { e.stopPropagation(); setActiveEngine(r.engine); }}
+                                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                                    activeEngine === r.engine
+                                      ? 'bg-blue-600 text-white'
+                                      : 'bg-white border border-slate-200 text-slate-600 hover:border-blue-300'
+                                  }`}
+                                >
+                                  {ENGINE_LABEL[r.engine] ?? r.engine}
+                                </button>
+                              ))}
+                            </div>
+                            {activeRun && (
+                              <div className="bg-white rounded-lg border border-slate-200 p-4 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">
+                                {activeRun.raw_response ?? 'No response text stored.'}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

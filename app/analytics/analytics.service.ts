@@ -67,4 +67,13 @@ export class AnalyticsService {
   async getGeo(clientId: string): Promise<GeoBreakdown[]> {
     return this.dashboard.getGeo(clientId);
   }
+
+  async getPromptRuns(clientId: string, promptId: string) {
+    return this.prisma.promptRun.findMany({
+      where: { client_id: clientId, prompt_id: promptId, status: 'completed' },
+      select: { id: true, engine: true, raw_response: true, ran_at: true },
+      orderBy: { ran_at: 'desc' },
+      take: 5,
+    });
+  }
 }

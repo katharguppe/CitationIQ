@@ -86,4 +86,18 @@ export class AnalyticsController {
   getGeo(@Param('clientId') clientId: string) {
     return this.analyticsService.getGeo(clientId);
   }
+
+  @Get(':clientId/prompts/:promptId/runs')
+  @Roles(
+    UserRole.super_admin,
+    UserRole.tenant_admin,
+    UserRole.client_manager,
+    UserRole.client_viewer,
+  )
+  getPromptRuns(
+    @Param('clientId') clientId: string,
+    @Param('promptId') promptId: string,
+  ) {
+    return this.analyticsService.getPromptRuns(clientId, promptId);
+  }
 }
