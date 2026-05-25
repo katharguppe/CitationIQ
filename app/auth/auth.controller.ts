@@ -121,4 +121,11 @@ export class AuthController {
     await this.authService.enableMfa((req.user as RequestUser).userId, token);
     return { message: 'MFA enabled successfully' };
   }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  me(@Req() req: Request) {
+    const user = req.user as RequestUser;
+    return { userId: user.userId, tenantId: user.tenantId, role: user.role };
+  }
 }
