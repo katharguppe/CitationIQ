@@ -1,5 +1,6 @@
 import { SuperAdminGuard } from './super-admin.guard';
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 
 function makeCtx(role: string | undefined) {
   return {
@@ -13,8 +14,7 @@ describe('SuperAdminGuard', () => {
   let guard: SuperAdminGuard;
   beforeEach(() => { guard = new SuperAdminGuard(); });
 
-  it('allows super_admin', () => {
-    jest.spyOn(guard, 'canActivate' as any).mockReturnValueOnce(true);
+  it('allows super_admin role through checkRole', () => {
     expect(() => (guard as any).checkRole(makeCtx('super_admin'))).not.toThrow();
   });
 
@@ -28,5 +28,18 @@ describe('SuperAdminGuard', () => {
 
   it('throws ForbiddenException when no user', () => {
     expect(() => (guard as any).checkRole(makeCtx(undefined))).toThrow(ForbiddenException);
+  });
+
+  it('canActivate calls checkRole after parent validation', async () => {
+    jest.spyOn(guard as any, 'checkRole');
+    jest.spyOn(JwtAuthGuard.prototype, 'canActivate').mockResolvedValueOnce(true);
+    const result = await guard.canActivate(makeCtx('super_admin'));
+    expect(result).toBe(true);
+    expect((guard as any).checkRole).toHaveBeenCalled();
+  });
+
+  it('rejects when parent JWT validation fails', async () => {
+    jest.spyOn(JwtAuthGuard.prototype, 'canActivate').mockRejectedValueOnce(new Error('Invalid token'));
+    await expect(guard.canActivate(makeCtx('super_admin'))).rejects.toThrow('Invalid token');
   });
 });
