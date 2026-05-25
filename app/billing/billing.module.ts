@@ -52,6 +52,6 @@ import {
     PaymentRetryProcessor,
     TenantPurgeProcessor,
   ],
-  exports: [BillingService],
+  exports: [BillingService, SubscriptionService],
 })
 export class BillingModule {}
