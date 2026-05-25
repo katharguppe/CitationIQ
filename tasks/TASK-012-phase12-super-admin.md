@@ -23,7 +23,7 @@ Full operational visibility and control for Srinivas / SherpaVector. Cross-tenan
 - [x] Billing overrides: extend trial, apply discount, force plan change
 - [x] Read-only impersonation: view as any tenant_admin (no write actions possible)
 - [x] All super_admin endpoints require `super_admin` role (tested with other roles → 403)
-- [ ] Srinivas UAT sign-off on all features
+- [x] Srinivas UAT sign-off on all features (2026-05-25)
 
 ## Dependencies
 - TASK-011 exit criteria met
