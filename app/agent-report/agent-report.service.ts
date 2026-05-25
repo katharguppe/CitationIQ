@@ -46,7 +46,7 @@ export class AgentReportService {
 
   async getReport(clientId: string, user: RequestUser): Promise<AgentReportResponse> {
     const iteration = await this.prisma.promptIteration.findFirst({
-      where:   { client_id: clientId },
+      where:   { client_id: clientId, status: 'completed' },
       orderBy: { iteration_number: 'desc' },
       select:  { id: true, iteration_number: true, started_at: true, status: true, client: { select: { tenant_id: true } } },
     });

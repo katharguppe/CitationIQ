@@ -43,9 +43,14 @@ export default function TodoCard({ todo, onDone }: Props) {
     <div className="border border-slate-200 rounded-lg p-4 bg-white">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2 flex-1 min-w-0">
-          <span className={cn('shrink-0 text-xs font-medium px-2 py-0.5 rounded-full', PRIORITY_COLOR[todo.priority])}>
-            {PRIORITY_LABEL[todo.priority]}
-          </span>
+          {(() => {
+            const p = [1, 2, 3].includes(todo.priority) ? todo.priority : 3;
+            return (
+              <span className={cn('shrink-0 text-xs font-medium px-2 py-0.5 rounded-full', PRIORITY_COLOR[p])}>
+                {PRIORITY_LABEL[p]}
+              </span>
+            );
+          })()}
           {todo.platform && (
             <span className="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
               {todo.platform}
@@ -53,7 +58,9 @@ export default function TodoCard({ todo, onDone }: Props) {
           )}
           <div className="min-w-0">
             <p className="text-sm font-medium text-slate-900 leading-snug">{todo.title}</p>
-            <p className="text-xs text-slate-500 mt-0.5">{todo.action_text}</p>
+            {todo.action_text && todo.action_text !== todo.title && (
+              <p className="text-xs text-slate-500 mt-0.5">{todo.action_text}</p>
+            )}
           </div>
         </div>
         <button
