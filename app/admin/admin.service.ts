@@ -43,12 +43,7 @@ export class AdminService {
         const mrr = MRR[t.plan_tier] ?? 0;
         const tenantFailed = failedJobs.filter((j) => (j.data as { tenantId?: string }).tenantId === t.id).length;
 
-        let health_status: HealthStatus = 'healthy';
-        if (t.billing_suspended) {
-          health_status = 'suspended';
-        } else if (tenantFailed > 0 || (t.trial_ends_at && t.trial_ends_at.getTime() - Date.now() < THREE_DAYS_MS)) {
-          health_status = 'warning';
-        }
+        const health_status = this.computeHealthStatus(t.billing_suspended, t.trial_ends_at, tenantFailed);
 
         return {
           id: t.id,
@@ -98,7 +93,7 @@ export class AdminService {
       id: tenant.id, name: tenant.name, plan_tier: tenant.plan_tier,
       billing_suspended: tenant.billing_suspended, trial_ends_at: tenant.trial_ends_at,
       client_count: clients.length, runs_today: runsToday, cost_today_usd: costToday,
-      mrr_usd: mrr / 100, health_status: 'healthy',
+      mrr_usd: mrr / 100, health_status: this.computeHealthStatus(tenant.billing_suspended, tenant.trial_ends_at, 0),
     };
 
     return { ...base, clients, last_active: lastRun?.ran_at ?? null };
@@ -149,29 +144,32 @@ export class AdminService {
 
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-    const engineRows = await this.prisma.promptRun.groupBy({
-      by: ['engine', 'ran_at'],
-      where: { ran_at: { gte: thirtyDaysAgo }, status: 'completed' },
-      _sum: { cost_usd: true },
-    });
+    const engineRows = await this.prisma.$queryRaw<{ date: string; engine: string; cost_usd: number }[]>`
+      SELECT DATE(ran_at) as date, engine, SUM(cost_usd) as cost_usd
+      FROM prompt_runs
+      WHERE ran_at >= ${thirtyDaysAgo} AND status = 'completed'
+      GROUP BY DATE(ran_at), engine
+      ORDER BY date ASC
+    `;
 
     const by_engine: CostRow[] = engineRows.map((r) => ({
-      date: r.ran_at.toISOString().slice(0, 10),
+      date: String(r.date),
       engine: r.engine,
-      cost_usd: Number(r._sum.cost_usd ?? 0),
+      cost_usd: Number(r.cost_usd),
     }));
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const tenantCostRows = (await (this.prisma.promptRun as any).groupBy({
-      by: ['tenant_id'],
-      where: { ran_at: { gte: thirtyDaysAgo }, status: 'completed' },
-      _sum: { cost_usd: true },
-    })) as { tenant_id: string; _sum: { cost_usd: number | null } }[];
+    const tenantCostRows = await this.prisma.$queryRaw<{ tenant_id: string; cost_usd: number }[]>`
+      SELECT c.tenant_id, SUM(pr.cost_usd) as cost_usd
+      FROM prompt_runs pr
+      JOIN clients c ON pr.client_id = c.id
+      WHERE pr.ran_at >= ${thirtyDaysAgo} AND pr.status = 'completed'
+      GROUP BY c.tenant_id
+    `;
 
     const by_tenant: TenantCostRow[] = tenantCostRows.map((r) => {
       const tenant = tenants.find((t) => t.id === r.tenant_id);
       const mrr = (MRR[tenant?.plan_tier ?? 'starter'] ?? 0) / 100;
-      const cost = r._sum.cost_usd ?? 0;
+      const cost = Number(r.cost_usd);
       return {
         tenant_id: r.tenant_id,
         tenant_name: tenant?.name ?? r.tenant_id,
@@ -183,5 +181,17 @@ export class AdminService {
     });
 
     return { by_engine, by_tenant };
+  }
+
+  private computeHealthStatus(
+    billing_suspended: boolean,
+    trial_ends_at: Date | null,
+    failedJobCount: number,
+  ): HealthStatus {
+    if (billing_suspended) return 'suspended';
+    if (failedJobCount > 0 || (trial_ends_at && trial_ends_at.getTime() - Date.now() < THREE_DAYS_MS)) {
+      return 'warning';
+    }
+    return 'healthy';
   }
 }
