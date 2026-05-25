@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api';
+import AdminLogoutButton from './AdminLogoutButton';
 
 interface MeResponse { userId: string; tenantId: string; role: string }
 
@@ -34,6 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {item.label}
           </Link>
         ))}
+        <AdminLogoutButton />
       </nav>
       <main className="p-6">{children}</main>
     </div>
