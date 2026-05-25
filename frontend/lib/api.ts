@@ -15,3 +15,18 @@ export async function proxyFetch<T>(clientId: string, endpoint: string): Promise
   if (!res.ok) throw new Error(`${res.status}: ${endpoint}`);
   return res.json() as Promise<T>;
 }
+
+// Server-side fetcher that uses impersonation token when present
+export async function apiFetchWithImpersonation<T>(
+  path: string,
+  accessToken: string,
+  impersonateToken?: string,
+): Promise<T> {
+  const token = impersonateToken ?? accessToken;
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`API ${res.status}: ${path}`);
+  return res.json() as Promise<T>;
+}
