@@ -22,7 +22,11 @@ export async function POST(request: Request) {
 
   const { accessToken } = await res.json() as { accessToken: string };
 
-  const response = NextResponse.json({ ok: true });
+  // Decode role from JWT payload (no verification needed — server-side trust)
+  const payload = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64').toString()) as { role?: string };
+  const role = payload.role ?? 'tenant_admin';
+
+  const response = NextResponse.json({ ok: true, role });
   response.cookies.set('aeo_access_token', accessToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

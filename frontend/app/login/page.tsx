@@ -25,7 +25,8 @@ export default function LoginPage() {
         setError('Invalid email or password.');
         return;
       }
-      router.push('/dashboard');
+      const { role } = await res.json() as { role: string };
+      router.push(role === 'super_admin' ? '/admin' : '/dashboard');
     } catch {
       setError('Could not reach server.');
     } finally {
