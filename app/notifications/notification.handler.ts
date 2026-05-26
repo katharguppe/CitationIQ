@@ -41,7 +41,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.CRITICAL,
       title: 'Citation Rate Drop Alert',
       body: `Your citation rate dropped ${event.citationDropPoints} points in the last 24 hours.`,
-      deepLink: '/dashboard/analytics#citation-trends',
+      deepLink: `/dashboard/${event.clientId}/overview`,
     });
   }
 
@@ -54,7 +54,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.CRITICAL,
       title: 'Competitor Mention Spike',
       body: `Competitor mentions spiked ${event.spikePoints} points in the last 24 hours.`,
-      deepLink: '/dashboard/analytics#competitor-mentions',
+      deepLink: `/dashboard/${event.clientId}/share-of-voice`,
     });
   }
 
@@ -67,7 +67,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.CRITICAL,
       title: 'Unanswered Negative Review',
       body: 'A negative review has been unanswered for over 24 hours.',
-      deepLink: '/dashboard/reviews',
+      deepLink: `/dashboard/${event.clientId}/offsite`,
     });
   }
 
@@ -80,7 +80,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.CRITICAL,
       title: 'Payment Failed',
       body: 'Your subscription payment failed. Please update your payment method.',
-      deepLink: '/dashboard/billing',
+      deepLink: `/dashboard/${event.clientId}/overview`,
     });
   }
 
@@ -94,7 +94,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.CRITICAL,
       title: 'High Prompt Failure Rate',
       body: `Your prompts are failing at a rate of ${rate}% in the last hour.`,
-      deepLink: '/dashboard/prompts',
+      deepLink: `/dashboard/${event.clientId}/prompts`,
     });
   }
 
@@ -109,7 +109,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.HIGH,
       title: 'New Community Mention',
       body: 'Your brand was mentioned in a community thread with AI citations.',
-      deepLink: '/dashboard/offsite/community',
+      deepLink: `/dashboard/${event.clientId}/offsite`,
     });
   }
 
@@ -122,7 +122,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.HIGH,
       title: 'Content Draft Ready for Review',
       body: 'A new content draft is ready for your review and approval.',
-      deepLink: '/dashboard/content/drafts',
+      deepLink: `/dashboard/${event.clientId}/content`,
     });
   }
 
@@ -135,7 +135,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.HIGH,
       title: 'Gap Report Generated',
       body: 'A new gap analysis report is available.',
-      deepLink: '/dashboard/diagnostics/gaps',
+      deepLink: `/dashboard/${event.clientId}/diagnostics`,
     });
   }
 
@@ -148,7 +148,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.HIGH,
       title: 'New Competitor Citation Source',
       body: 'A new domain citing competitors was detected.',
-      deepLink: '/dashboard/analytics#competitors',
+      deepLink: `/dashboard/${event.clientId}/share-of-voice`,
     });
   }
 
@@ -164,7 +164,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.MEDIUM,
       title: 'Low Aggregator Score',
       body: `Your aggregator score dropped below 60${score ? ` (current: ${score})` : ''}.`,
-      deepLink: '/dashboard/offsite/aggregators',
+      deepLink: `/dashboard/${event.clientId}/offsite`,
     });
   }
 
@@ -177,7 +177,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.MEDIUM,
       title: 'Review Backlog Alert',
       body: `You have ${event.backlogCount} unanswered reviews.`,
-      deepLink: '/dashboard/reviews',
+      deepLink: `/dashboard/${event.clientId}/offsite`,
     });
   }
 
@@ -190,7 +190,7 @@ export class NotificationHandler {
       severity: NotificationSeverity.MEDIUM,
       title: 'PR Opportunity Detected',
       body: 'A new PR opportunity matching your profile was found.',
-      deepLink: '/dashboard/offsite/pr',
+      deepLink: `/dashboard/${event.clientId}/offsite`,
     });
   }
 

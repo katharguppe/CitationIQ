@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Circle, CircleCheckBig, Loader2 } from 'lucide-react';
 import { Notification } from '@/lib/types/notifications';
 import { markAsRead } from '@/lib/services/notifications';
@@ -79,6 +80,15 @@ export function NotificationItem(props: NotificationItemProps) {
             <time className="text-xs text-slate-400">
               {formatTime(props.notification.createdAt)}
             </time>
+            {props.notification.deepLink && (
+              <Link
+                href={props.notification.deepLink}
+                className="text-xs text-blue-600 hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                View →
+              </Link>
+            )}
           </div>
         </div>
 
