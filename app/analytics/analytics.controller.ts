@@ -87,6 +87,17 @@ export class AnalyticsController {
     return this.analyticsService.getGeo(clientId);
   }
 
+  @Get(':clientId/volatility')
+  @Roles(
+    UserRole.super_admin,
+    UserRole.tenant_admin,
+    UserRole.client_manager,
+    UserRole.client_viewer,
+  )
+  getVolatilityScore(@Param('clientId') clientId: string) {
+    return this.analyticsService.getVolatilityScore(clientId);
+  }
+
   @Get(':clientId/prompts/:promptId/runs')
   @Roles(
     UserRole.super_admin,

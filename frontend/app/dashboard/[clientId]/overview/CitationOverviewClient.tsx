@@ -24,6 +24,14 @@ interface Props {
 
 const ENGINE_COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
 
+interface VolatilityScore {
+  score: number;
+  label: 'Stable' | 'Moderate' | 'Unstable' | 'Highly Volatile';
+  description: string;
+  days_analysed: number;
+  insufficient_data: boolean;
+}
+
 export default function CitationOverviewClient({ clientId, initial }: Props) {
   const [running, setRunning] = useState(false);
   const [runMsg, setRunMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -46,6 +54,12 @@ export default function CitationOverviewClient({ clientId, initial }: Props) {
     ['citation-overview', clientId],
     () => proxyFetch<CitationOverview>(clientId, 'citation-overview'),
     { fallbackData: initial ?? undefined, refreshInterval: 300_000 },
+  );
+
+  const { data: volatility } = useSWR<VolatilityScore>(
+    ['volatility', clientId],
+    () => proxyFetch<VolatilityScore>(clientId, 'volatility'),
+    { refreshInterval: 300_000 },
   );
 
   if (isLoading && !data) {
@@ -161,6 +175,32 @@ export default function CitationOverviewClient({ clientId, initial }: Props) {
           )}
         </div>
       </div>
+
+      {/* Volatility Score */}
+      {volatility && (
+        <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <p className="text-sm font-medium text-slate-700 mb-3">AI Volatility Score (14d)</p>
+          {volatility.insufficient_data ? (
+            <p className="text-sm text-slate-400">{volatility.description}</p>
+          ) : (
+            <div className="flex items-center gap-6">
+              <div className="text-center">
+                <p className="text-4xl font-bold text-slate-900">{volatility.score}<span className="text-lg text-slate-400">/100</span></p>
+                <span className={`mt-1 inline-block px-2 py-0.5 rounded text-xs font-semibold ${
+                  volatility.label === 'Stable' ? 'bg-green-100 text-green-700' :
+                  volatility.label === 'Moderate' ? 'bg-amber-100 text-amber-700' :
+                  volatility.label === 'Unstable' ? 'bg-orange-100 text-orange-700' :
+                  'bg-red-100 text-red-700'
+                }`}>{volatility.label}</span>
+              </div>
+              <div>
+                <p className="text-sm text-slate-600">{volatility.description}</p>
+                <p className="text-xs text-slate-400 mt-1">Based on {volatility.days_analysed} days of data</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Intent breakdown */}
       {intentData.length > 0 && (

@@ -36,6 +36,14 @@ export interface GeoBreakdown {
   citation_rate: number;
 }
 
+export interface VolatilityScore {
+  score: number;
+  label: 'Stable' | 'Moderate' | 'Unstable' | 'Highly Volatile';
+  description: string;
+  days_analysed: number;
+  insufficient_data: boolean;
+}
+
 const TTL = 3600;
 
 @Injectable()
@@ -264,6 +272,69 @@ export class AnalyticsDashboardService {
     return result;
   }
 
+  async getVolatilityScore(clientId: string): Promise<VolatilityScore> {
+    const cached = await this.redis.get(`analytics:${clientId}:volatility`);
+    if (cached) return JSON.parse(cached) as VolatilityScore;
+
+    const cutoff = new Date(Date.now() - 14 * 24 * 3600 * 1000);
+
+    const rows = await this.prisma.$queryRaw<{ date: string; total_runs: string; cited_runs: string }[]>`
+      SELECT
+        DATE(ran_at)::text AS date,
+        COUNT(DISTINCT pr.id)::text AS total_runs,
+        COUNT(DISTINCT bm.run_id)::text AS cited_runs
+      FROM prompt_runs pr
+      LEFT JOIN brand_mentions bm ON bm.run_id = pr.id AND bm.is_client_brand = true
+      WHERE pr.client_id = ${clientId}
+        AND pr.status = 'completed'
+        AND pr.ran_at >= ${cutoff}
+      GROUP BY DATE(ran_at)
+      ORDER BY date ASC
+    `;
+
+    if (rows.length < 3) {
+      const result: VolatilityScore = {
+        score: 0,
+        label: 'Stable',
+        description: 'Not enough data yet. Run prompts for at least 3 days.',
+        days_analysed: rows.length,
+        insufficient_data: true,
+      };
+      return result;
+    }
+
+    const rates = rows.map(r => {
+      const total = parseInt(r.total_runs, 10);
+      const cited = parseInt(r.cited_runs, 10);
+      return total === 0 ? 0 : (cited / total) * 100;
+    });
+
+    const mean = rates.reduce((a, b) => a + b, 0) / rates.length;
+    const variance = rates.reduce((sum, r) => sum + Math.pow(r - mean, 2), 0) / rates.length;
+    const stdDev = Math.sqrt(variance);
+    const score = Math.min(100, Math.round(stdDev * 2));
+
+    let label: VolatilityScore['label'];
+    let description: string;
+    if (score <= 25) {
+      label = 'Stable';
+      description = 'Your AI citations are consistent day to day.';
+    } else if (score <= 50) {
+      label = 'Moderate';
+      description = 'Some variation in AI citations — normal range.';
+    } else if (score <= 75) {
+      label = 'Unstable';
+      description = 'AI citations vary significantly. Review your content strategy.';
+    } else {
+      label = 'Highly Volatile';
+      description = 'AI citations are unpredictable. Urgent content action needed.';
+    }
+
+    const result: VolatilityScore = { score, label, description, days_analysed: rows.length, insufficient_data: false };
+    this.redis.setex(`analytics:${clientId}:volatility`, TTL, JSON.stringify(result)).catch(() => undefined);
+    return result;
+  }
+
   async invalidateClientCache(clientId: string): Promise<void> {
     await this.redis
       .del(
@@ -272,6 +343,7 @@ export class AnalyticsDashboardService {
         `analytics:${clientId}:engines`,
         `analytics:${clientId}:sources`,
         `analytics:${clientId}:geo`,
+        `analytics:${clientId}:volatility`,
       )
       .catch(() => undefined);
   }

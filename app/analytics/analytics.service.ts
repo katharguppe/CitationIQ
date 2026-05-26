@@ -11,6 +11,7 @@ import {
   EngineBreakdown,
   CitationSource,
   GeoBreakdown,
+  VolatilityScore,
 } from './analytics-dashboard.service';
 
 @Injectable()
@@ -66,6 +67,10 @@ export class AnalyticsService {
 
   async getGeo(clientId: string): Promise<GeoBreakdown[]> {
     return this.dashboard.getGeo(clientId);
+  }
+
+  async getVolatilityScore(clientId: string): Promise<VolatilityScore> {
+    return this.dashboard.getVolatilityScore(clientId);
   }
 
   async getPromptRuns(clientId: string, promptId: string) {
