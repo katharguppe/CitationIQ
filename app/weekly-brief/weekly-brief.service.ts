@@ -146,9 +146,9 @@ export class WeeklyBriefService {
     // Step 6: Send email via SendGrid
     // Fetch tenant's billing email
     let tenantEmail: string | null = null;
-    if (tenantId) {
+    if (resolvedTenantId) {
       const tenant = await this.prisma.tenant.findFirst({
-        where: { id: tenantId },
+        where: { id: resolvedTenantId },
         select: { billing_email: true },
       });
       tenantEmail = tenant?.billing_email || null;

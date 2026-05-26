@@ -179,15 +179,18 @@ describe('AgentReco Integration', () => {
   }, 30000);
 
   afterAll(async () => {
+    // agent-reco fires agent-actor asynchronously; wait briefly so it settles before cleanup
+    await new Promise((r) => setTimeout(r, 2000));
     await prisma.agentTask.deleteMany({ where: { iteration_id: iterationId } });
     await prisma.userTodo.deleteMany({ where: { iteration_id: iterationId } });
     await prisma.agentRecoResult.deleteMany({ where: { iteration_id: iterationId } });
     await prisma.promptRun.deleteMany({ where: { iteration_id: iterationId } });
+    await prisma.agentTask.deleteMany({ where: { iteration_id: iterationId } });
     await prisma.promptIteration.deleteMany({ where: { id: iterationId } });
     await prisma.prompt.deleteMany({ where: { client_id: clientId } });
     await prisma.client.deleteMany({ where: { id: clientId } });
     await app.close();
-  }, 15000);
+  }, 20000);
 
   it('POST /agent-reco/:iterationId creates AgentRecoResult rows in DB', async () => {
     const res = await request(app.getHttpServer())

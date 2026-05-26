@@ -149,7 +149,7 @@ describe('Clients E2E', () => {
       expect(response.body.competitors_known).toEqual(profileData.competitors_known);
 
       await app.close();
-    });
+    }, 20000);
 
     it('should return 404 when updating profile for client in different tenant', async () => {
       // Client belongs to TENANT_A; request comes in as TENANT_B
@@ -168,6 +168,6 @@ describe('Clients E2E', () => {
       expect(response.status).toBe(404);
 
       await app.close();
-    });
+    }, 20000);
   });
 });

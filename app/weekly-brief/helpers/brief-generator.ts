@@ -163,7 +163,8 @@ Format output as JSON with keys: headline, intro, sections (array of {title, wha
 
   private parseHaikuResponse(text: string, input: BriefGenerationInput): GeneratedBrief {
     try {
-      const json = JSON.parse(text);
+      const cleaned = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+      const json = JSON.parse(cleaned);
       return {
         headline: json.headline || `Your AEO Weekly Brief — ${input.week_of.toLocaleDateString()}`,
         intro: json.intro || `Citation score: ${input.citation_score.toFixed(1)}`,
