@@ -28,7 +28,7 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to,
-      subject: 'Verify your AEO Suite account',
+      subject: 'Verify your CitationIQ account',
       html: `<p>Please click the link below to verify your email address:</p>
 <p><a href="${link}">${link}</a></p>
 <p>This link expires in 48 hours.</p>`,
@@ -40,7 +40,7 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to,
-      subject: 'Reset your AEO Suite password',
+      subject: 'Reset your CitationIQ password',
       html: `<p>Click the link below to reset your password:</p>
 <p><a href="${link}">${link}</a></p>
 <p>This link expires in 1 hour. If you did not request this, ignore this email.</p>`,
@@ -52,8 +52,8 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to,
-      subject: 'You have been invited to AEO Suite',
-      html: `<p>You have been invited to join AEO Suite.</p>
+      subject: 'You have been invited to CitationIQ',
+      html: `<p>You have been invited to join CitationIQ.</p>
 <p>Click the link below to set your password and activate your account:</p>
 <p><a href="${link}">${link}</a></p>
 <p>This link expires in 48 hours.</p>`,
@@ -64,7 +64,7 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to,
-      subject: 'Your AEO Suite trial reminder',
+      subject: 'Your CitationIQ trial reminder',
       html: `<p>Your trial ends in <strong>${daysRemaining} days</strong>.</p>
 <p>Subscribe now to keep uninterrupted access: <a href="${this.appUrl}/billing">Choose a plan</a></p>`,
     });
@@ -74,8 +74,8 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to,
-      subject: 'AEO Suite trial ending soon',
-      html: `<p><strong>Only ${daysRemaining} days left</strong> on your AEO Suite trial.</p>
+      subject: 'CitationIQ trial ending soon',
+      html: `<p><strong>Only ${daysRemaining} days left</strong> on your CitationIQ trial.</p>
 <p>Add a payment method to continue: <a href="${this.appUrl}/billing">Subscribe</a></p>`,
     });
   }
@@ -84,7 +84,7 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to,
-      subject: 'Your AEO Suite trial has ended',
+      subject: 'Your CitationIQ trial has ended',
       html: `<p>Your 14-day trial has ended. Your account has been downgraded to the Starter plan.</p>
 <p>Upgrade to restore full access: <a href="${this.appUrl}/billing">Choose a plan</a></p>`,
     });
@@ -100,7 +100,7 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to,
-      subject: `AEO Suite Invoice — INR ${amountInr}`,
+      subject: `CitationIQ Invoice — INR ${amountInr}`,
       html: `<p>Thank you for your payment of <strong>INR ${amountInr}</strong>.</p>
 <p>Payment ID: ${paymentId}</p>
 <p>Your invoice is attached.</p>`,
@@ -181,7 +181,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to,
-        subject: `AEO Suite Daily Digest — ${sentAt.toDateString()}`,
+        subject: `CitationIQ Daily Digest — ${sentAt.toDateString()}`,
         html,
       });
 

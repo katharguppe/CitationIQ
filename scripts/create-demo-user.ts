@@ -15,7 +15,7 @@ import * as bcrypt from 'bcryptjs';
 
 dotenv.config({ override: true });
 
-const DEMO_EMAIL = 'demo@aeo-suite.local';
+const DEMO_EMAIL = 'demo@citationiq.local';
 const DEMO_PASSWORD = 'Demo@2026!';
 // Anchor on the known stress client — guarantees same tenant as real data
 const STRESS_CLIENT_ID = 'cmonwtk9r00002ku9q59ge1h4';

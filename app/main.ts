@@ -56,7 +56,7 @@ async function bootstrap() {
   );
 
   const config = new DocumentBuilder()
-    .setTitle('AEO Suite API')
+    .setTitle('CitationIQ API')
     .setVersion('0.1.0')
     .addBearerAuth()
     .build();

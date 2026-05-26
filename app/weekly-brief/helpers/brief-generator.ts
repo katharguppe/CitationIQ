@@ -78,7 +78,7 @@ export class BriefGenerator {
         <body>
           <div class="container">
             <div class="header">
-              <h1>AEO Suite Weekly Brief</h1>
+              <h1>CitationIQ Weekly Brief</h1>
             </div>
             <div class="content">
               <p><strong>${escapeHtml(brief.headline)}</strong></p>
@@ -170,7 +170,7 @@ Format output as JSON with keys: headline, intro, sections (array of {title, wha
         intro: json.intro || `Citation score: ${input.citation_score.toFixed(1)}`,
         sections: json.sections || [],
         cta: json.cta || 'Log in to your dashboard to action these recommendations',
-        footer: json.footer || 'Powered by AEO Suite',
+        footer: json.footer || 'Powered by CitationIQ',
       };
     } catch (err) {
       this.logger.warn(`Failed to parse Haiku JSON, using fallback structure: ${(err as Error).message}`);
@@ -189,7 +189,7 @@ Format output as JSON with keys: headline, intro, sections (array of {title, wha
         effort: `~${a.effort_minutes} min`,
       })),
       cta: 'Log in to your dashboard to action these recommendations',
-      footer: 'Powered by AEO Suite',
+      footer: 'Powered by CitationIQ',
     };
   }
 }

@@ -3,7 +3,7 @@ import { Toaster } from 'sonner';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'AEO Suite',
+  title: 'CitationIQ',
   description: 'AI Engine Optimisation Dashboard',
 };
 

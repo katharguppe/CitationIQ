@@ -36,7 +36,7 @@ export class InvoiceService {
       doc.on('error', reject);
 
       const amountInr = (amountPaise / 100).toFixed(2);
-      doc.fontSize(20).text('AEO Suite Invoice', { align: 'center' });
+      doc.fontSize(20).text('CitationIQ Invoice', { align: 'center' });
       doc.moveDown();
       doc.fontSize(12).text(`Tenant: ${tenantName}`);
       doc.text(`Payment ID: ${paymentId}`);

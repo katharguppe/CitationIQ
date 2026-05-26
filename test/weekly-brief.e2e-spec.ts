@@ -123,7 +123,7 @@ describe('WeeklyBrief E2E - 4 Consecutive Weeks (Exit Criteria)', () => {
         expect(typeof brief.brief_html).toBe('string');
         if (brief.brief_html) {
           expect(brief.brief_html).toContain('<html');
-          expect(brief.brief_html).toContain('AEO Suite');
+          expect(brief.brief_html).toContain('CitationIQ');
           expect(brief.brief_html).toContain('</html>');
         }
 

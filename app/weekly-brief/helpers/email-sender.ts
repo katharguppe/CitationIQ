@@ -8,7 +8,7 @@ export class EmailSender {
   private readonly fromEmail: string;
 
   constructor() {
-    this.fromEmail = process.env['SMTP_FROM'] || process.env['SMTP_USER'] || 'noreply@aeo-suite.local';
+    this.fromEmail = process.env['SMTP_FROM'] || process.env['SMTP_USER'] || 'noreply@citationiq.local';
 
     this.transporter = nodemailer.createTransport({
       host: process.env['SMTP_HOST'] || 'smtp.gmail.com',
@@ -26,7 +26,7 @@ export class EmailSender {
   async sendBrief(clientEmail: string, clientName: string, htmlContent: string): Promise<{ id: string }> {
     try {
       const info = await this.transporter.sendMail({
-        from: `"AEO Suite" <${this.fromEmail}>`,
+        from: `"CitationIQ" <${this.fromEmail}>`,
         to: `"${clientName}" <${clientEmail}>`,
         subject: `Your AEO Weekly Brief - ${this.getCurrentWeekLabel()}`,
         html: htmlContent,

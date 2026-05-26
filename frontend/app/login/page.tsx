@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-        <h1 className="text-2xl font-semibold text-slate-900 mb-1">AEO Suite</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 mb-1">CitationIQ</h1>
         <p className="text-sm text-slate-500 mb-6">Sign in to your dashboard</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -79,6 +79,8 @@ export default function LoginPage() {
           Don&#39;t have an account?{' '}
           <Link href="/register" className="text-blue-600 hover:underline">Register</Link>
         </p>
+
+        <p className="text-center text-xs text-slate-400 mt-6">Powered by SherpaVector</p>
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ import * as dotenv from 'dotenv';
 dotenv.config({ override: true });
 
 const BASE = 'http://localhost:3000';
-const DEMO_EMAIL = 'demo@aeo-suite.local';
+const DEMO_EMAIL = 'demo@citationiq.local';
 const DEMO_PASSWORD = 'Demo@2026!';
 const STRESS_CLIENT_ID = 'cmonwtk9r00002ku9q59ge1h4';
 

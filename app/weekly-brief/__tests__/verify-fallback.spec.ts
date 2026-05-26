@@ -52,7 +52,7 @@ describe('BriefGenerator Fallback', () => {
     expect(brief.sections[0].title).toBe('Approve content draft');
     expect(brief.sections[0].what_to_do).toContain('content approval');
     expect(brief.cta).toBe('Log in to your dashboard to action these recommendations');
-    expect(brief.footer).toBe('Powered by AEO Suite');
+    expect(brief.footer).toBe('Powered by CitationIQ');
   });
 
   it('should generate HTML from fallback brief', async () => {
@@ -80,7 +80,7 @@ describe('BriefGenerator Fallback', () => {
     const html = await generator.briefToHtml(brief, 'test-client');
 
     expect(html).toContain('<!DOCTYPE html>');
-    expect(html).toContain('AEO Suite Weekly Brief');
+    expect(html).toContain('CitationIQ Weekly Brief');
     expect(html).toContain('Approve press release');
     expect(html).toContain('Review and pr approval');
   });

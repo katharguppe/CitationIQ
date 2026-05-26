@@ -121,7 +121,7 @@ describe('BriefGenerator', () => {
     const html = await generator.briefToHtml(brief, 'test-client');
 
     expect(html).toContain('<html');
-    expect(html).toContain('AEO Suite');
+    expect(html).toContain('CitationIQ');
     expect(html).toContain('Your AEO Weekly Brief');
   });
 

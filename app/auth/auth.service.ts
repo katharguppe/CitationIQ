@@ -155,7 +155,7 @@ export class AuthService {
       data: { mfa_secret: this.encryption.encrypt(secret) },
     });
 
-    const otpauthUrl = authenticator.keyuri(user.email, 'AEO Suite', secret);
+    const otpauthUrl = authenticator.keyuri(user.email, 'CitationIQ', secret);
     const qrDataUrl = await QRCode.toDataURL(otpauthUrl);
     return { secret, qrDataUrl, otpauthUrl };
   }

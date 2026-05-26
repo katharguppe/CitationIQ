@@ -1,5 +1,5 @@
 // prisma/schema/schema.prisma
-// AEO Suite -- Phase 0 Data Model
+// CitationIQ -- Phase 0 Data Model
 // PRD v2.1 Section 8 -- Reviewed before migration
 //
 // Multi-file schema: prismaSchemaFolder preview feature (Prisma >= 5.15)

@@ -51,6 +51,6 @@ describe('EmailSender', () => {
     const call = sendMailMock.mock.calls[0][0];
     expect(call.subject).toContain('Weekly Brief');
     expect(call.from).toContain('briefs@aeo-suite.local');
-    expect(call.from).toContain('AEO Suite');
+    expect(call.from).toContain('CitationIQ');
   });
 });
