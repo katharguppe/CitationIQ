@@ -11,3 +11,34 @@ body {
   color: var(--foreground);
   background: var(--background);
 }
+
+@media print {
+  /* Hide everything except the main content */
+  nav, aside, header, footer,
+  [data-sidebar], [data-no-print] {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+    color: black;
+    font-size: 12px;
+  }
+
+  /* Expand main content to full width */
+  main, .p-6 {
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* Avoid page breaks inside cards */
+  .bg-white, li, tr {
+    break-inside: avoid;
+  }
+
+  /* Show all tab content when printing */
+  [role="tabpanel"] {
+    display: block !important;
+  }
+}
