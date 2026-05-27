@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
+import { Download } from 'lucide-react';
 import InsightsTab from '@/components/report/InsightsTab';
 import ActionsTab  from '@/components/report/ActionsTab';
 import HistoryTab  from '@/components/report/HistoryTab';
@@ -36,6 +37,15 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('All');
   const [loadingIteration, setLoadingIteration] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  function handleDownloadPDF() {
+    setIsPrinting(true);
+    setTimeout(() => {
+      window.print();
+      setIsPrinting(false);
+    }, 300);
+  }
 
   const handleSelectIteration = useCallback(async (iterationId: string) => {
     if (iterationId === report.iteration.id) return;
@@ -72,7 +82,7 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
     <div className="space-y-5">
 
       {/* Header summary strip */}
-      <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
         <span>
           <span className="font-medium text-slate-800">Run #{iteration.iteration_number}</span>
           {' · '}{runDate}
@@ -88,6 +98,15 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
             </span>
           ))}
         </div>
+        <button
+          data-no-print
+          onClick={handleDownloadPDF}
+          disabled={isPrinting}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 transition-colors shrink-0 disabled:opacity-50"
+        >
+          <Download size={14} />
+          {isPrinting ? 'Preparing…' : 'Download PDF'}
+        </button>
       </div>
 
       {/* Tab nav */}
@@ -123,54 +142,64 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
         <div className="flex items-center justify-center py-16 text-slate-400 text-sm">Loading iteration…</div>
       ) : (
         <>
-          {activeTab === 'insights' && <InsightsTab report={report} />}
-
-          {activeTab === 'actions' && (
-            <ActionsTab tasks={report.agent_tasks} clientId={clientId} />
+          {(activeTab === 'insights' || isPrinting) && (
+            <div>
+              {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">Insights</h2>}
+              <InsightsTab report={report} />
+            </div>
           )}
 
-          {activeTab === 'todos' && (
+          {(activeTab === 'actions' || isPrinting) && (
+            <div>
+              {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">Actions</h2>}
+              <ActionsTab tasks={report.agent_tasks} clientId={clientId} />
+            </div>
+          )}
+
+          {(activeTab === 'todos' || isPrinting) && (
             <div className="space-y-4">
-              {/* Filters */}
-              <div className="flex flex-wrap gap-3">
-                <div className="flex gap-1">
-                  {TODO_CATEGORIES.map(c => (
-                    <button
-                      key={c}
-                      onClick={() => setCategoryFilter(c)}
-                      className={cn(
-                        'text-xs px-3 py-1 rounded-full border transition-colors',
-                        categoryFilter === c
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50',
-                      )}
-                    >
-                      {c}
-                    </button>
-                  ))}
+              {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">To-Dos</h2>}
+              {!isPrinting && (
+                <div className="flex flex-wrap gap-3">
+                  <div className="flex gap-1">
+                    {TODO_CATEGORIES.map(c => (
+                      <button
+                        key={c}
+                        onClick={() => setCategoryFilter(c)}
+                        className={cn(
+                          'text-xs px-3 py-1 rounded-full border transition-colors',
+                          categoryFilter === c
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                        )}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-1">
+                    {PRIORITY_FILTERS.map(p => (
+                      <button
+                        key={p}
+                        onClick={() => setPriorityFilter(p)}
+                        className={cn(
+                          'text-xs px-3 py-1 rounded-full border transition-colors',
+                          priorityFilter === p
+                            ? 'bg-slate-700 text-white border-slate-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                        )}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex gap-1">
-                  {PRIORITY_FILTERS.map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPriorityFilter(p)}
-                      className={cn(
-                        'text-xs px-3 py-1 rounded-full border transition-colors',
-                        priorityFilter === p
-                          ? 'bg-slate-700 text-white border-slate-700'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50',
-                      )}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {filteredTodos.length === 0 ? (
-                <p className="text-sm text-slate-400 py-6">No to-dos match the selected filters</p>
+              )}
+              {todos.length === 0 ? (
+                <p className="text-sm text-slate-400 py-6">No to-dos</p>
               ) : (
                 <div className="space-y-3">
-                  {filteredTodos.map(todo => (
+                  {(isPrinting ? todos : filteredTodos).map(todo => (
                     <TodoCard key={todo.id} todo={todo} onDone={handleTodoDone} />
                   ))}
                 </div>
@@ -178,12 +207,15 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
             </div>
           )}
 
-          {activeTab === 'history' && (
-            <HistoryTab
-              history={report.iteration_history}
-              activeIterationId={report.iteration.id}
-              onSelect={handleSelectIteration}
-            />
+          {(activeTab === 'history' || isPrinting) && (
+            <div>
+              {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">History</h2>}
+              <HistoryTab
+                history={report.iteration_history}
+                activeIterationId={report.iteration.id}
+                onSelect={handleSelectIteration}
+              />
+            </div>
           )}
         </>
       )}
