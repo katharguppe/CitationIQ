@@ -168,7 +168,7 @@ export default function PromptsClient({ clientId, initial }: Props) {
             className="flex-1 text-sm text-slate-700 placeholder-slate-400 outline-none bg-transparent"
           />
           {searchQuery && (
-            <button onClick={() => { setSearchQuery(''); setSearchResults([]); }}>
+            <button onClick={() => { if (searchTimeout.current) clearTimeout(searchTimeout.current); setSearchQuery(''); setSearchResults([]); }}>
               <X size={14} className="text-slate-400 hover:text-slate-600" />
             </button>
           )}
