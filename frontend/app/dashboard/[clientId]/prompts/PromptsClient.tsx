@@ -1,13 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import useSWR from 'swr';
 import { toast } from 'sonner';
 import { proxyFetch } from '@/lib/api';
 import { fmt } from '@/lib/utils';
 import type { PromptAnalysis } from '@/lib/types';
-import { ChevronUp, ChevronDown, Play, Loader2 } from 'lucide-react';
+import { ChevronUp, ChevronDown, Play, Loader2, Search, X } from 'lucide-react';
 import GeneratePromptsButton from './GeneratePromptsButton';
+
+interface SearchResult {
+  id: string;
+  text: string;
+  intent_type: string;
+  score: number;
+}
 
 interface Props {
   clientId: string;
@@ -52,6 +59,9 @@ export default function PromptsClient({ clientId, initial }: Props) {
   const [runs, setRuns] = useState<PromptRun[]>([]);
   const [runsLoading, setRunsLoading] = useState(false);
   const [activeEngine, setActiveEngine] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   async function handleRunPrompts() {
     setRunning(true);
@@ -94,6 +104,29 @@ export default function PromptsClient({ clientId, initial }: Props) {
     }
   }
 
+  const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleSearchChange(value: string) {
+    setSearchQuery(value);
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    if (!value.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    searchTimeout.current = setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const res = await fetch(`/api/prompts/search?q=${encodeURIComponent(value)}`);
+        if (res.ok) {
+          const data = await res.json() as SearchResult[];
+          setSearchResults(data);
+        }
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 300);
+  }
+
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
       setSortDir(d => (d === 'desc' ? 'asc' : 'desc'));
@@ -121,6 +154,58 @@ export default function PromptsClient({ clientId, initial }: Props) {
 
   return (
     <div className="space-y-6">
+      {/* Semantic Search */}
+      <div className="relative">
+        <div className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+          {searchLoading
+            ? <Loader2 size={15} className="text-slate-400 animate-spin shrink-0" />
+            : <Search size={15} className="text-slate-400 shrink-0" />}
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => handleSearchChange(e.target.value)}
+            placeholder="Search prompts by meaning… e.g. 'customer trust'"
+            className="flex-1 text-sm text-slate-700 placeholder-slate-400 outline-none bg-transparent"
+          />
+          {searchQuery && (
+            <button onClick={() => { setSearchQuery(''); setSearchResults([]); }}>
+              <X size={14} className="text-slate-400 hover:text-slate-600" />
+            </button>
+          )}
+        </div>
+
+        {searchResults.length > 0 && (
+          <div className="mt-2 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+            <div className="px-4 py-2 bg-slate-50 border-b border-slate-100">
+              <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+                {searchResults.length} related prompts found
+              </p>
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {searchResults.map(r => (
+                <li key={r.id} className="px-4 py-3 flex items-center justify-between gap-4">
+                  <p className="text-sm text-slate-700 flex-1">{r.text}</p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${INTENT_BADGE[r.intent_type] ?? 'bg-slate-100 text-slate-600'}`}>
+                      {r.intent_type.replace(/_/g, ' ')}
+                    </span>
+                    <span className="text-xs text-slate-400 tabular-nums">
+                      {Math.round(r.score * 100)}% match
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {searchQuery && !searchLoading && searchResults.length === 0 && (
+          <div className="mt-2 px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-400">
+            No related prompts found for &quot;{searchQuery}&quot;
+          </div>
+        )}
+      </div>
+
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Prompt-Level Analysis</h1>
