@@ -369,6 +369,7 @@ model Prompt {
   is_custom   Boolean    @default(false)
   source      String     @default("platform")
   priority    Int        @default(0)
+  embedding   Unsupported("vector(384)")?
   created_at  DateTime   @default(now())
   updated_at  DateTime   @updatedAt
 
