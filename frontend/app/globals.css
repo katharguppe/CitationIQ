@@ -13,32 +13,32 @@ body {
 }
 
 @media print {
-  /* Hide everything except the main content */
-  nav, aside, header, footer,
-  [data-sidebar], [data-no-print] {
+  /* Hide everything except the report print content */
+  body > * {
     display: none !important;
   }
 
-  body {
+  body #report-print-root {
+    display: block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 24px;
     background: white;
     color: black;
     font-size: 12px;
   }
 
-  /* Expand main content to full width */
-  main, .p-6 {
-    padding: 0 !important;
-    max-width: 100% !important;
-    width: 100% !important;
+  /* Hide buttons inside print content */
+  #report-print-root button,
+  #report-print-root [data-no-print] {
+    display: none !important;
   }
 
   /* Avoid page breaks inside cards */
-  .bg-white, li, tr {
+  #report-print-root .bg-white,
+  #report-print-root li {
     break-inside: avoid;
-  }
-
-  /* Show all tab content when printing */
-  [role="tabpanel"] {
-    display: block !important;
   }
 }

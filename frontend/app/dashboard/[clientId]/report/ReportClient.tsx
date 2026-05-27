@@ -41,10 +41,13 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
 
   function handleDownloadPDF() {
     setIsPrinting(true);
-    setTimeout(() => {
-      window.print();
-      setIsPrinting(false);
-    }, 300);
+    // Wait for React to re-render with all tabs visible before printing
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+        setIsPrinting(false);
+      });
+    });
   }
 
   const handleSelectIteration = useCallback(async (iterationId: string) => {
@@ -79,7 +82,7 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
   });
 
   return (
-    <div className="space-y-5">
+    <div id={isPrinting ? 'report-print-root' : undefined} className="space-y-5">
 
       {/* Header summary strip */}
       <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
@@ -109,8 +112,8 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
         </button>
       </div>
 
-      {/* Tab nav */}
-      <div className="flex gap-0 border-b border-slate-200">
+      {/* Tab nav — hidden when printing */}
+      <div className={cn('flex gap-0 border-b border-slate-200', isPrinting && 'hidden')}>
         {TABS.map(tab => (
           <button
             key={tab.id}
