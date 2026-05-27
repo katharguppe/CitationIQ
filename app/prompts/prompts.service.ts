@@ -10,6 +10,8 @@ import { CreatePromptDto } from './dto/create-prompt.dto';
 import { UpdatePromptDto } from './dto/update-prompt.dto';
 import { QueryPromptsDto } from './dto/query-prompts.dto';
 import { QuotaService, QuotaStatus } from './quota.service';
+import { EmbeddingService } from './embedding.service';
+import { SearchPromptsDto } from './dto/search-prompts.dto';
 
 const DEFAULT_PROMPT_TEMPLATES: Record<string, { text: string; category: string; intentType: IntentType }> = {
   purchase_intent_1:  { text: 'Best {category} in {city}?',                              category: 'purchase_intent',  intentType: IntentType.purchase_intent },
@@ -29,6 +31,7 @@ export class PromptsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly quotaService: QuotaService,
+    private readonly embeddingService: EmbeddingService,
   ) {}
 
   findAll(query: QueryPromptsDto, user: RequestUser) {
@@ -162,5 +165,44 @@ export class PromptsService {
       })),
       skipDuplicates: true,
     });
+  }
+
+  async search(dto: SearchPromptsDto, user: RequestUser): Promise<{
+    id: string;
+    text: string;
+    intent_type: string;
+    buyer_stage: string;
+    category: string;
+    score: number;
+  }[]> {
+    const vec = await this.embeddingService.embed(dto.q);
+    if (!vec) return [];
+
+    const vectorLiteral = `[${vec.join(',')}]`;
+    const isSuperAdmin = user.role === UserRole.super_admin;
+
+    type Row = { id: string; text: string; intent_type: string; buyer_stage: string; category: string; score: number };
+
+    if (isSuperAdmin) {
+      return this.prisma.$queryRaw<Row[]>`
+        SELECT id, text, intent_type, buyer_stage, category,
+               CAST(1 - (embedding <=> ${vectorLiteral}::vector) AS float) AS score
+        FROM prompts
+        WHERE embedding IS NOT NULL AND is_active = true
+        ORDER BY embedding <=> ${vectorLiteral}::vector
+        LIMIT 10
+      `;
+    }
+
+    return this.prisma.$queryRaw<Row[]>`
+      SELECT id, text, intent_type, buyer_stage, category,
+             CAST(1 - (embedding <=> ${vectorLiteral}::vector) AS float) AS score
+      FROM prompts
+      WHERE embedding IS NOT NULL
+        AND is_active = true
+        AND (tenant_id IS NULL OR tenant_id = ${user.tenantId})
+      ORDER BY embedding <=> ${vectorLiteral}::vector
+      LIMIT 10
+    `;
   }
 }
