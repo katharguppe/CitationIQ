@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { proxyFetch } from '@/lib/api';
 import { fmt } from '@/lib/utils';
 import type { PromptAnalysis } from '@/lib/types';
-import { ChevronUp, ChevronDown, Play, Loader2, Search, X } from 'lucide-react';
+import { ChevronUp, ChevronDown, Play, Loader2, Search, X, LayoutGrid, List } from 'lucide-react';
 import GeneratePromptsButton from './GeneratePromptsButton';
 
 interface SearchResult {
@@ -14,6 +14,12 @@ interface SearchResult {
   text: string;
   intent_type: string;
   score: number;
+}
+
+interface ClusterGroup {
+  label: string;
+  intent_type: string;
+  prompts: { id: string; text: string; intent_type: string }[];
 }
 
 interface Props {
@@ -62,6 +68,9 @@ export default function PromptsClient({ clientId, initial }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [clustered, setClustered] = useState(false);
+  const [clusters, setClusters] = useState<ClusterGroup[]>([]);
+  const [clustersLoading, setClustersLoading] = useState(false);
 
   async function handleRunPrompts() {
     setRunning(true);
@@ -125,6 +134,22 @@ export default function PromptsClient({ clientId, initial }: Props) {
         setSearchLoading(false);
       }
     }, 300);
+  }
+
+  async function toggleClustered() {
+    if (clustered) {
+      setClustered(false);
+      return;
+    }
+    setClustered(true);
+    if (clusters.length > 0) return;
+    setClustersLoading(true);
+    try {
+      const res = await fetch('/api/prompts/clusters');
+      if (res.ok) setClusters(await res.json() as ClusterGroup[]);
+    } finally {
+      setClustersLoading(false);
+    }
   }
 
   function toggleSort(key: SortKey) {
@@ -212,6 +237,17 @@ export default function PromptsClient({ clientId, initial }: Props) {
           <p className="text-sm text-slate-500 mt-0.5">Citation rate per prompt (last 30 days) — click a row to see answers</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={toggleClustered}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+              clustered
+                ? 'bg-slate-800 text-white border-slate-800'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+            }`}
+          >
+            {clustered ? <List size={14} /> : <LayoutGrid size={14} />}
+            {clustered ? 'List View' : 'Group by Topic'}
+          </button>
           <GeneratePromptsButton clientId={clientId} />
           <button
             onClick={handleRunPrompts}
@@ -224,15 +260,41 @@ export default function PromptsClient({ clientId, initial }: Props) {
         </div>
       </div>
 
-      {isLoading && !data && (
+      {!clustered && isLoading && !data && (
         <div className="h-64 bg-slate-100 rounded-xl animate-pulse" />
       )}
 
-      {!isLoading && (!data || data.length === 0) && (
+      {!clustered && !isLoading && (!data || data.length === 0) && (
         <p className="text-slate-400 text-sm">No prompt data yet.</p>
       )}
 
-      {data && data.length > 0 && (
+      {clustered && (
+        <div className="space-y-4">
+          {clustersLoading && (
+            <div className="h-32 bg-slate-100 rounded-xl animate-pulse" />
+          )}
+          {!clustersLoading && clusters.length === 0 && (
+            <p className="text-slate-400 text-sm">No clustered data yet — embeddings may still be generating.</p>
+          )}
+          {!clustersLoading && clusters.map(group => (
+            <div key={group.intent_type} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <span className="text-sm font-semibold text-slate-700">{group.label}</span>
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${INTENT_BADGE[group.intent_type] ?? 'bg-slate-100 text-slate-600'}`}>
+                  {group.prompts.length} prompt{group.prompts.length !== 1 ? 's' : ''}
+                </span>
+              </div>
+              <ul className="divide-y divide-slate-100">
+                {group.prompts.map(p => (
+                  <li key={p.id} className="px-4 py-3 text-sm text-slate-700">{p.text}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!clustered && data && data.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden overflow-x-auto">
           <table className="w-full text-sm min-w-[640px]">
             <thead>

@@ -167,6 +167,52 @@ export class PromptsService {
     });
   }
 
+  async clusters(user: RequestUser): Promise<{
+    label: string;
+    intent_type: string;
+    prompts: { id: string; text: string; intent_type: string }[];
+  }[]> {
+    const isSuperAdmin = user.role === UserRole.super_admin;
+
+    const rows = await this.prisma.prompt.findMany({
+      where: {
+        is_active: true,
+        ...(!isSuperAdmin && {
+          OR: [{ tenant_id: null }, { tenant_id: user.tenantId }],
+        }),
+      },
+      select: { id: true, text: true, intent_type: true },
+    });
+
+    // Group by intent_type — each intent_type is one cluster
+    const grouped: Record<string, { id: string; text: string; intent_type: string }[]> = {};
+    for (const row of rows) {
+      const key = row.intent_type as string;
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push({ id: row.id, text: row.text, intent_type: key });
+    }
+
+    const LABEL: Record<string, string> = {
+      purchase_intent: 'Purchase Intent',
+      comparison: 'Comparison',
+      local_discovery: 'Local Discovery',
+      trust_signal: 'Trust & Reliability',
+      price_query: 'Pricing',
+      feature_query: 'Features & Service',
+      segment: 'Segment Discovery',
+      informational: 'Informational',
+      navigational: 'Navigational',
+      transactional: 'Transactional',
+      commercial: 'Commercial',
+    };
+
+    return Object.entries(grouped).map(([intent, prompts]) => ({
+      label: LABEL[intent] ?? intent.replace(/_/g, ' '),
+      intent_type: intent,
+      prompts,
+    }));
+  }
+
   async search(dto: SearchPromptsDto, user: RequestUser): Promise<{
     id: string;
     text: string;

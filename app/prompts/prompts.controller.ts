@@ -54,6 +54,12 @@ export class PromptsController {
     return this.promptsService.search(dto, req.user as RequestUser);
   }
 
+  @Get('clusters')
+  @Roles(UserRole.super_admin, UserRole.tenant_admin, UserRole.client_manager, UserRole.client_viewer)
+  clusters(@Req() req: Request) {
+    return this.promptsService.clusters(req.user as RequestUser);
+  }
+
   @Get(':id')
   @Roles(UserRole.super_admin, UserRole.tenant_admin, UserRole.client_manager, UserRole.client_viewer)
   findOne(@Param('id') id: string, @Req() req: Request) {
