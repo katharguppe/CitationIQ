@@ -36,4 +36,9 @@ body {
   li, .bg-white {
     break-inside: avoid;
   }
+
+  /* Each section starts on a new page */
+  .print-section {
+    break-before: page;
+  }
 }

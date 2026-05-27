@@ -146,21 +146,21 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
       ) : (
         <>
           {(activeTab === 'insights' || isPrinting) && (
-            <div>
+            <div className={isPrinting ? 'print-section' : ''}>
               {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">Insights</h2>}
               <InsightsTab report={report} />
             </div>
           )}
 
           {(activeTab === 'actions' || isPrinting) && (
-            <div>
+            <div className={isPrinting ? 'print-section' : ''}>
               {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">Actions</h2>}
               <ActionsTab tasks={report.agent_tasks} clientId={clientId} />
             </div>
           )}
 
           {(activeTab === 'todos' || isPrinting) && (
-            <div className="space-y-4">
+            <div className={cn('space-y-4', isPrinting && 'print-section')}>
               {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">To-Dos</h2>}
               {!isPrinting && (
                 <div className="flex flex-wrap gap-3">
@@ -211,7 +211,7 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
           )}
 
           {(activeTab === 'history' || isPrinting) && (
-            <div>
+            <div className={isPrinting ? 'print-section' : ''}>
               {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">History</h2>}
               <HistoryTab
                 history={report.iteration_history}
