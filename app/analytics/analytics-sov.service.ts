@@ -24,7 +24,7 @@ export class AnalyticsSovService {
     if (!client) return [];
 
     const competitors = await this.prisma.competitor.findMany({
-      where: { tenant_id: tenantId, vertical_id: client.vertical_id, is_active: true },
+      where: { vertical_id: client.vertical_id, is_active: true },
       select: { id: true, name: true },
     });
 
@@ -67,13 +67,18 @@ export class AnalyticsSovService {
       Math.round((parseInt(r.cited_runs, 10) / totalRuns) * 10000) / 100,
     ]));
 
+    const sorted = competitors
+      .map(c => ({
+        brand_name: c.name,
+        is_client: false as const,
+        citation_rate: rateMap.get(c.id) ?? 0,
+      }))
+      .sort((a, b) => b.citation_rate - a.citation_rate)
+      .slice(0, 5);
+
     const entries: SovEntry[] = [
       { brand_name: client.brand_name, is_client: true, citation_rate: clientRate },
-      ...competitors.map(c => ({
-        brand_name: c.name,
-        is_client: false,
-        citation_rate: rateMap.get(c.id) ?? 0,
-      })),
+      ...sorted,
     ];
 
     return entries.sort((a, b) => b.citation_rate - a.citation_rate);

@@ -202,6 +202,17 @@ describe("CompetitorsService", () => {
       expect(prisma.competitor.create).not.toHaveBeenCalled();
     });
 
+    it("should check idempotency platform-wide, not per-tenant", async () => {
+      (prisma.vertical.findFirst as jest.Mock).mockResolvedValue({ id: verticalId, slug: "automotive", is_active: true });
+      (prisma.competitor.count as jest.Mock).mockResolvedValue(10);
+
+      await service.seed(tenantId, verticalId);
+
+      const countCall = (prisma.competitor.count as jest.Mock).mock.calls[0][0];
+      expect(countCall.where).not.toHaveProperty('tenant_id');
+      expect(countCall.where).toHaveProperty('vertical_id', verticalId);
+    });
+
     it("should continue on partial failure", async () => {
       const baselineCompetitors = [
         { name: "CarDekho", aliases: ["CarDekho.com"] },
@@ -219,6 +230,22 @@ describe("CompetitorsService", () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe("CarDekho");
+    });
+  });
+
+  describe("seedPlatform", () => {
+    it("seeds using the super_admin tenant without requiring caller to pass tenantId", async () => {
+      const superAdminTenant = { id: "super-tenant-1" };
+      (prisma as any).user = { findFirst: jest.fn().mockResolvedValue({ tenant_id: superAdminTenant.id }) };
+      (prisma.vertical.findFirst as jest.Mock).mockResolvedValue({ id: verticalId, slug: "automotive", is_active: true });
+      (prisma.competitor.count as jest.Mock).mockResolvedValue(0);
+      (getBaselineCompetitorsForVertical as jest.Mock).mockReturnValue([]);
+
+      await service.seedPlatform(verticalId);
+
+      expect((prisma as any).user.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ role: "super_admin" }) })
+      );
     });
   });
 });

@@ -164,6 +164,22 @@ export class CompetitorsService {
   }
 
   /**
+   * Seed baseline competitors using the super_admin tenant as platform owner.
+   * Called on vertical creation — no caller needs to know a tenantId.
+   */
+  async seedPlatform(verticalId: string): Promise<void> {
+    const superAdmin = await this.prisma.user.findFirst({
+      where: { role: 'super_admin' },
+      select: { tenant_id: true },
+    });
+    if (!superAdmin) {
+      console.warn('[CompetitorsService.seedPlatform] No super_admin user found, skipping seed');
+      return;
+    }
+    await this.seed(superAdmin.tenant_id, verticalId);
+  }
+
+  /**
    * Seed baseline competitors for a vertical
    * Idempotent: checks if count >= 10, skips if already seeded
    * Partial failure resilient: logs errors and continues
@@ -186,8 +202,10 @@ export class CompetitorsService {
     });
     if (!vertical) throw new NotFoundException('Vertical not found');
 
-    // Idempotency check: if already has 10+, skip
-    const count = await this.countByVertical(tenantId, verticalId);
+    // Idempotency check: platform-wide — count all active competitors for vertical across all tenants
+    const count = await this.prisma.competitor.count({
+      where: { vertical_id: verticalId, is_active: true },
+    });
     if (count >= 10) {
       console.log(
         `[CompetitorsService.seed] Vertical ${verticalId} already has ${count} competitors, skipping`,

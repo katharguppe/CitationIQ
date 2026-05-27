@@ -60,16 +60,17 @@ export class ExtractionService {
     const existing = await this.prisma.brandMention.count({ where: { run_id: promptRunId } });
     if (existing > 0) return;
 
-    const [client, competitors] = await Promise.all([
-      this.prisma.client.findUnique({
-        where: { id: clientId },
-        select: { id: true, brand_name: true, aliases: true },
-      }),
-      this.prisma.competitor.findMany({
-        where: { tenant_id: tenantId, is_active: true },
-        select: { id: true, name: true, aliases: true },
-      }),
-    ]);
+    const client = await this.prisma.client.findUnique({
+      where: { id: clientId },
+      select: { id: true, brand_name: true, aliases: true, vertical_id: true },
+    });
+
+    const competitors = client?.vertical_id
+      ? await this.prisma.competitor.findMany({
+          where: { vertical_id: client.vertical_id, is_active: true },
+          select: { id: true, name: true, aliases: true },
+        })
+      : [];
 
     if (!client) {
       this.logger.warn(`extraction.requested: client ${clientId} not found`);

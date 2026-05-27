@@ -59,6 +59,8 @@ export class VerticalsService {
       (dto.intentCategories ?? []) as string[],
     );
 
+    await this.competitorsService.seedPlatform(vertical.id);
+
     return vertical;
   }
 

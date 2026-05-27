@@ -267,6 +267,6 @@
 export function getBaselineCompetitorsForVertical(
   verticalName: string,
 ): Array<{ name: string; aliases: string[]; websiteUrl?: string }> {
-  const key = verticalName.toLowerCase().replace(/\s+/g, '_');
+  const key = verticalName.toLowerCase().replace(/[\s-]+/g, '_');
   return BASELINE_COMPETITORS[key] || [];
 }
