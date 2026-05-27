@@ -119,7 +119,7 @@ export default function PromptsClient({ clientId, initial }: Props) {
         const res = await fetch(`/api/prompts/search?q=${encodeURIComponent(value)}`);
         if (res.ok) {
           const data = await res.json() as SearchResult[];
-          setSearchResults(data);
+          setSearchResults(data.filter(r => r.score >= 0.30));
         }
       } finally {
         setSearchLoading(false);
