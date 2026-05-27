@@ -7,10 +7,70 @@ import type { AgentReport, PerPromptReco } from '@/lib/types';
 
 interface Props {
   report: AgentReport;
+  isPrinting?: boolean;
 }
 
-function PromptRow({ reco }: { reco: PerPromptReco }) {
+function PromptRow({ reco, isPrinting }: { reco: PerPromptReco; isPrinting?: boolean }) {
   const [open, setOpen] = useState(false);
+  const expanded = isPrinting || open;
+  const expandedContent = (
+    <div className="px-4 pb-3 space-y-3 border-t border-slate-100 pt-3">
+      {reco.why_they_rank.length > 0 && (
+        <div>
+          <p className="text-xs font-medium text-red-600 mb-1">Why they rank</p>
+          <ul className="space-y-1">
+            {reco.why_they_rank.map((r, i) => (
+              <li key={i} className="text-xs text-slate-600 flex items-start gap-1.5">
+                <AlertCircle size={11} className="text-red-400 shrink-0 mt-0.5" />{r}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {reco.why_we_are_low.length > 0 && (
+        <div>
+          <p className="text-xs font-medium text-amber-600 mb-1">Why you're not cited</p>
+          <ul className="space-y-1">
+            {reco.why_we_are_low.map((r, i) => (
+              <li key={i} className="text-xs text-slate-600 flex items-start gap-1.5">
+                <AlertTriangle size={11} className="text-amber-400 shrink-0 mt-0.5" />{r}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {reco.sentiment_summary && (
+        <div>
+          <p className="text-xs font-medium text-slate-500 mb-1">Sentiment</p>
+          <p className="text-xs text-slate-600">{reco.sentiment_summary}</p>
+        </div>
+      )}
+      {reco.competitors_found.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {reco.competitors_found.map(c => (
+            <span key={c} className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{c}</span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  if (isPrinting) {
+    return (
+      <div className="border border-slate-200 rounded-lg bg-white overflow-hidden">
+        <div className="w-full flex items-center justify-between px-3 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-sm text-slate-700">{reco.prompt_text || reco.prompt_id}</span>
+          </div>
+          {reco.top_competitor && (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0 ml-2">{reco.top_competitor}</span>
+          )}
+        </div>
+        {expandedContent}
+      </div>
+    );
+  }
+
   return (
     <div className="border border-slate-200 rounded-lg bg-white overflow-hidden">
       <button
@@ -25,52 +85,12 @@ function PromptRow({ reco }: { reco: PerPromptReco }) {
           <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0 ml-2">{reco.top_competitor}</span>
         )}
       </button>
-      {open && (
-        <div className="px-4 pb-3 space-y-3 border-t border-slate-100 pt-3">
-          {reco.why_they_rank.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-red-600 mb-1">Why they rank</p>
-              <ul className="space-y-1">
-                {reco.why_they_rank.map((r, i) => (
-                  <li key={i} className="text-xs text-slate-600 flex items-start gap-1.5">
-                    <AlertCircle size={11} className="text-red-400 shrink-0 mt-0.5" />{r}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {reco.why_we_are_low.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-amber-600 mb-1">Why you're not cited</p>
-              <ul className="space-y-1">
-                {reco.why_we_are_low.map((r, i) => (
-                  <li key={i} className="text-xs text-slate-600 flex items-start gap-1.5">
-                    <AlertTriangle size={11} className="text-amber-400 shrink-0 mt-0.5" />{r}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {reco.sentiment_summary && (
-            <div>
-              <p className="text-xs font-medium text-slate-500 mb-1">Sentiment</p>
-              <p className="text-xs text-slate-600">{reco.sentiment_summary}</p>
-            </div>
-          )}
-          {reco.competitors_found.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {reco.competitors_found.map(c => (
-                <span key={c} className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{c}</span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {expanded && expandedContent}
     </div>
   );
 }
 
-export default function InsightsTab({ report }: Props) {
+export default function InsightsTab({ report, isPrinting }: Props) {
   const { why_competitors_rank, why_we_are_low, keywords, competitors_found, per_prompt } = report;
 
   return (
@@ -169,7 +189,7 @@ export default function InsightsTab({ report }: Props) {
           <h3 className="text-sm font-semibold text-slate-700 mb-2">Per-Prompt Breakdown</h3>
           <div className="space-y-2">
             {per_prompt.map(reco => (
-              <PromptRow key={reco.prompt_id} reco={reco} />
+              <PromptRow key={reco.prompt_id} reco={reco} isPrinting={isPrinting} />
             ))}
           </div>
         </section>

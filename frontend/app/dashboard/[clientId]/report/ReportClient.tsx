@@ -148,7 +148,7 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
           {(activeTab === 'insights' || isPrinting) && (
             <div>
               {isPrinting && <h2 className="text-base font-semibold text-slate-800 mb-3 mt-6">Insights</h2>}
-              <InsightsTab report={report} />
+              <InsightsTab report={report} isPrinting={isPrinting} />
             </div>
           )}
 
