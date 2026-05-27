@@ -80,7 +80,10 @@ export default function LoginPage() {
           <Link href="/register" className="text-blue-600 hover:underline">Register</Link>
         </p>
 
-        <p className="text-center text-xs text-slate-400 mt-6">Powered by SherpaVector</p>
+        <p className="text-center text-xs text-slate-400 mt-6">
+          Powered by{' '}
+          <a href="https://sherpavector.com/" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">SherpaVector</a>
+        </p>
       </div>
     </div>
   );
