@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, Fragment } from 'react';
 import useSWR from 'swr';
 import { toast } from 'sonner';
 import { proxyFetch } from '@/lib/api';
@@ -259,9 +259,8 @@ export default function PromptsClient({ clientId, initial }: Props) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {sorted.map((p) => (
-                <>
+                <Fragment key={p.prompt_id}>
                   <tr
-                    key={p.prompt_id}
                     onClick={() => handleRowClick(p.prompt_id)}
                     className="hover:bg-slate-50 transition-colors cursor-pointer"
                   >
@@ -335,7 +334,7 @@ export default function PromptsClient({ clientId, initial }: Props) {
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>
