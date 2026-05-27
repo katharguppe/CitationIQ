@@ -13,32 +13,27 @@ body {
 }
 
 @media print {
-  /* Hide everything except the report print content */
-  body > * {
+  /* Hide sidebar, impersonation banner, and buttons */
+  aside,
+  [data-no-print],
+  button {
     display: none !important;
   }
 
-  body #report-print-root {
-    display: block !important;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    padding: 24px;
-    background: white;
-    color: black;
-    font-size: 12px;
+  /* Remove overflow restrictions so all content prints */
+  html, body, .flex, .overflow-hidden, .overflow-y-auto {
+    overflow: visible !important;
+    height: auto !important;
   }
 
-  /* Hide buttons inside print content */
-  #report-print-root button,
-  #report-print-root [data-no-print] {
-    display: none !important;
+  /* Make main content full width */
+  main {
+    width: 100% !important;
+    padding: 16px !important;
   }
 
   /* Avoid page breaks inside cards */
-  #report-print-root .bg-white,
-  #report-print-root li {
+  li, .bg-white {
     break-inside: avoid;
   }
 }
