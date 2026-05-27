@@ -167,20 +167,29 @@ export class PromptsService {
     });
   }
 
-  async clusters(user: RequestUser): Promise<{
+  async clusters(clientId: string, user: RequestUser): Promise<{
     label: string;
     intent_type: string;
     prompts: { id: string; text: string; intent_type: string }[];
   }[]> {
-    const isSuperAdmin = user.role === UserRole.super_admin;
+    // Only prompts with at least one completed run for this client (last 30 days)
+    const cutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+
+    const runs = await this.prisma.promptRun.findMany({
+      where: {
+        client_id: clientId,
+        status: 'completed',
+        ran_at: { gte: cutoff },
+      },
+      select: { prompt_id: true },
+      distinct: ['prompt_id'],
+    });
+
+    const promptIds = runs.map(r => r.prompt_id);
+    if (promptIds.length === 0) return [];
 
     const rows = await this.prisma.prompt.findMany({
-      where: {
-        is_active: true,
-        ...(!isSuperAdmin && {
-          OR: [{ tenant_id: null }, { tenant_id: user.tenantId }],
-        }),
-      },
+      where: { id: { in: promptIds }, is_active: true },
       select: { id: true, text: true, intent_type: true },
     });
 

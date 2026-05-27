@@ -145,7 +145,7 @@ export default function PromptsClient({ clientId, initial }: Props) {
     if (clusters.length > 0) return;
     setClustersLoading(true);
     try {
-      const res = await fetch('/api/prompts/clusters');
+      const res = await fetch(`/api/prompts/clusters?clientId=${encodeURIComponent(clientId)}`);
       if (res.ok) setClusters(await res.json() as ClusterGroup[]);
     } finally {
       setClustersLoading(false);
