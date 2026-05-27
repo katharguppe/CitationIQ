@@ -21,6 +21,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { CreatePromptDto } from './dto/create-prompt.dto';
 import { UpdatePromptDto } from './dto/update-prompt.dto';
 import { QueryPromptsDto } from './dto/query-prompts.dto';
+import { SearchPromptsDto } from './dto/search-prompts.dto';
 import { PromptsService } from './prompts.service';
 
 @Controller('prompts')
@@ -45,6 +46,12 @@ export class PromptsController {
   @Roles(UserRole.super_admin, UserRole.tenant_admin, UserRole.client_manager, UserRole.client_viewer)
   getQuota(@Req() req: Request) {
     return this.promptsService.getQuota(req.user as RequestUser);
+  }
+
+  @Get('search')
+  @Roles(UserRole.super_admin, UserRole.tenant_admin, UserRole.client_manager, UserRole.client_viewer)
+  search(@Query() dto: SearchPromptsDto, @Req() req: Request) {
+    return this.promptsService.search(dto, req.user as RequestUser);
   }
 
   @Get(':id')
