@@ -78,7 +78,7 @@ export default function AccountPage() {
               <p className="text-sm text-slate-700 font-medium">Step 1: Scan this QR code with Google Authenticator</p>
               {qrDataUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrDataUrl} alt="MFA QR code" className="w-40 h-40 border border-slate-200 rounded-lg" />
+                <img src={qrDataUrl} alt="MFA QR code" className="w-64 h-64 border border-slate-200 rounded-lg" />
               )}
               <div>
                 <p className="text-xs text-slate-500 mb-1">Or enter this key manually:</p>
