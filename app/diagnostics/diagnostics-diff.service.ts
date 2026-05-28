@@ -65,7 +65,7 @@ export class DiagnosticsDiffService {
     };
   }
 
-  // ── off-site (placeholder — Phases 8-11 populate these) ───────────────────
+  // ── off-site (populated from real offsite module data via DiagnosticsService) ──
 
   private buildOffSiteGapsPlaceholder(): OffSiteGaps {
     return {

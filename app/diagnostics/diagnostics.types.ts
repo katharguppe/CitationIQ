@@ -31,10 +31,10 @@ export interface OnSiteGaps {
 // off_site_gaps shape stored in GapReport.off_site_gaps
 export interface OffSiteGaps {
   aggregatorPresence: string;     // 'low' | 'medium' | 'high'
-  reviewVolumeGap: number;        // placeholder: 0 until Phase 8
-  communityPresence: string;      // placeholder: 'unknown' until Phase 8
-  entityRecognition: string;      // placeholder: 'unknown' until Phase 8
-  prCoverage: string;             // placeholder: 'unknown' until Phase 8
+  reviewVolumeGap: number;        // review count from ReviewAudit
+  communityPresence: string;      // 0-1 score from CommunityThread AI citations
+  entityRecognition: string;      // 0-1 score from EntityCheck (wikidata+gkp+wikipedia)
+  prCoverage: string;             // 0-1 score from PrPickup count
 }
 
 export interface RecommendedAction {

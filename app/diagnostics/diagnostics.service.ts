@@ -86,7 +86,7 @@ export class DiagnosticsService {
       dbOffSiteGaps = await this.buildOffSiteGaps(clientId);
       dbRecommendedActions = bestGapReport.recommended_actions as object[];
       summaryOnSite = this.fromDbOnSiteGaps(bestGapReport.on_site_gaps);
-      summaryOffSite = this.fromDbOffSiteGaps();
+      summaryOffSite = this.fromDbOffSiteGaps(dbOffSiteGaps);
       summaryActions = this.fromDbActions(bestGapReport.recommended_actions as object[]);
       clientProfile = this.crawler.buildSiteProfile([]);
       competitorProfile = this.crawler.buildSiteProfile([]);
@@ -101,7 +101,7 @@ export class DiagnosticsService {
       dbOffSiteGaps = await this.buildOffSiteGaps(clientId);
       dbRecommendedActions = this.toDbActions(recommendedActions);
       summaryOnSite = onSiteGaps;
-      summaryOffSite = offSiteGaps;
+      summaryOffSite = this.fromDbOffSiteGaps(dbOffSiteGaps);
       summaryActions = recommendedActions;
     }
 
@@ -359,13 +359,22 @@ export class DiagnosticsService {
     };
   }
 
-  private fromDbOffSiteGaps(): OffSiteGaps {
+  private fromDbOffSiteGaps(raw: unknown): OffSiteGaps {
+    const g = (raw ?? {}) as Record<string, unknown>;
     return {
-      aggregatorPresence: 'unknown',
-      reviewVolumeGap: 0,
-      communityPresence: 'unknown',
-      entityRecognition: 'unknown',
-      prCoverage: 'unknown',
+      aggregatorPresence: (g['aggregator_presence'] != null)
+        ? String(g['aggregator_presence'])
+        : 'unknown',
+      reviewVolumeGap: (g['review_volume_gap'] as number) ?? 0,
+      communityPresence: (g['community_presence'] != null)
+        ? String(g['community_presence'])
+        : 'unknown',
+      entityRecognition: (g['entity_recognition'] != null)
+        ? String(g['entity_recognition'])
+        : 'unknown',
+      prCoverage: (g['pr_coverage'] != null)
+        ? String(g['pr_coverage'])
+        : 'unknown',
     };
   }
 

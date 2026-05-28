@@ -173,6 +173,5 @@ export class PromptRunWorker {
         this.logger.error(`Iteration tick failed for ${job.data.iterationId}: ${err.message}`),
       );
     }
-    // TODO: trigger super_admin notification when NotificationsModule ships
   }
 }

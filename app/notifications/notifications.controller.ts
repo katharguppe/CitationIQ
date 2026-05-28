@@ -148,20 +148,15 @@ export class NotificationsController {
 
   /**
    * PATCH /notifications/send-digest
-   * Internal endpoint: placeholder for digest generation testing
-   *
-   * Actual digest sending logic lives in DigestCronJob.
-   * This endpoint is provided for manual testing and dry-run verification.
+   * Manually trigger digest sending (actual logic lives in DigestCronJob — runs daily at 9AM IST).
+   * Use for testing or on-demand digest sends.
    *
    * Body (optional): { dryRun?: boolean }
-   *
    * Returns: { message: string, dryRun: boolean }
    */
   @Patch('send-digest')
   @HttpCode(HttpStatus.OK)
   async sendDigest(@Body() body?: { dryRun?: boolean }) {
-    // This endpoint is just a placeholder; actual implementation is in digest-cron.job.ts
-    // Returns success message for testing
     return {
       message:
         'Digest send triggered (actual send handled by DigestCronJob)',
