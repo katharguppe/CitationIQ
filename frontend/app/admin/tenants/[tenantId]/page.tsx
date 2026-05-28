@@ -1,36 +1,10 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { apiFetch } from '@/lib/api';
 import type { TenantDetail } from '@/lib/admin-types';
 
-export default function TenantDetailPage() {
-  const { tenantId } = useParams<{ tenantId: string }>();
-  const [tenant, setTenant] = useState<TenantDetail | null>(null);
-  const [mfaRequired, setMfaRequired] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    fetch(`/api/admin/tenants/${tenantId}`)
-      .then(r => r.json())
-      .then((data: TenantDetail) => {
-        setTenant(data);
-        setMfaRequired(data.mfa_required);
-      });
-  }, [tenantId]);
-
-  async function handleMfaToggle(value: boolean) {
-    setSaving(true);
-    setMfaRequired(value);
-    await fetch(`/api/admin/tenants/${tenantId}/mfa-required`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mfa_required: value }),
-    });
-    setSaving(false);
-  }
-
-  if (!tenant) return <div className="p-6 text-sm text-slate-400">Loading…</div>;
+export default async function TenantDetailPage({ params }: { params: { tenantId: string } }) {
+  const token = cookies().get('aeo_access_token')!.value;
+  const tenant = await apiFetch<TenantDetail>(`/admin/tenants/${params.tenantId}`, token);
 
   return (
     <div>
@@ -52,30 +26,6 @@ export default function TenantDetailPage() {
           </div>
         ))}
       </div>
-
-      {/* MFA Enforcement */}
-      <div className="bg-white rounded shadow p-4 mb-6 flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium text-slate-800">Require MFA for all users</p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            When enabled, users who have not set up MFA will be blocked from logging in.
-          </p>
-        </div>
-        <button
-          onClick={() => handleMfaToggle(!mfaRequired)}
-          disabled={saving}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50 ${
-            mfaRequired ? 'bg-blue-600' : 'bg-slate-200'
-          }`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-              mfaRequired ? 'translate-x-6' : 'translate-x-1'
-            }`}
-          />
-        </button>
-      </div>
-
       <h2 className="font-medium mb-2">Clients</h2>
       <table className="w-full text-sm bg-white rounded shadow border-collapse">
         <thead className="bg-slate-100">

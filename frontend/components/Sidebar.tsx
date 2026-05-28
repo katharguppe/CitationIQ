@@ -19,7 +19,6 @@ import {
   CheckSquare,
   ClipboardList,
   LogOut,
-  UserCircle,
 } from 'lucide-react';
 
 const sections = [
@@ -108,20 +107,7 @@ export default function Sidebar({ clientId, brandName, unreadCount = 0 }: Sideba
         })}
       </nav>
 
-      <div className="px-1 md:px-2 py-3 border-t border-slate-100 space-y-0.5">
-        <Link
-          href="/dashboard/account"
-          title="Account & Security"
-          className={cn(
-            'flex items-center gap-2.5 px-2 md:px-3 py-2 rounded-lg text-sm transition-colors',
-            pathname === '/dashboard/account'
-              ? 'bg-blue-50 text-blue-700 font-medium'
-              : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900',
-          )}
-        >
-          <UserCircle size={15} className="shrink-0" />
-          <span className="hidden md:inline">Account</span>
-        </Link>
+      <div className="px-1 md:px-2 py-3 border-t border-slate-100">
         <button
           onClick={handleLogout}
           title="Sign out"

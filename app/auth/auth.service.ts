@@ -120,17 +120,6 @@ export class AuthService {
       return { mfaRequired: true, mfaSession };
     }
 
-    // Tenant requires MFA but user hasn't set it up yet — block login
-    if (user.tenant_id) {
-      const tenant = await this.prisma.tenant.findUnique({
-        where: { id: user.tenant_id },
-        select: { mfa_required: true },
-      });
-      if (tenant?.mfa_required) {
-        throw new ForbiddenException('MFA is required for this account. Please contact your administrator to set up two-factor authentication.');
-      }
-    }
-
     await this.authEvents.log(user.id, AuthEventType.login_success, ip, userAgent);
     return this.issueTokenPair(user.id, user.tenant_id, user.role);
   }

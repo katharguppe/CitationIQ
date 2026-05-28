@@ -61,15 +61,10 @@ export class AdminService {
     );
   }
 
-  async setMfaRequired(tenantId: string, mfa_required: boolean): Promise<{ ok: boolean }> {
-    await this.prisma.tenant.update({ where: { id: tenantId }, data: { mfa_required } });
-    return { ok: true };
-  }
-
   async getTenantDetail(tenantId: string): Promise<TenantDetail> {
     const tenant = await this.prisma.tenant.findUniqueOrThrow({
       where: { id: tenantId },
-      select: { id: true, name: true, plan_tier: true, billing_suspended: true, trial_ends_at: true, mfa_required: true },
+      select: { id: true, name: true, plan_tier: true, billing_suspended: true, trial_ends_at: true },
     });
 
     const today = new Date().toISOString().slice(0, 10);
@@ -101,7 +96,7 @@ export class AdminService {
       mrr_usd: mrr / 100, health_status: this.computeHealthStatus(tenant.billing_suspended, tenant.trial_ends_at, 0),
     };
 
-    return { ...base, mfa_required: tenant.mfa_required, clients, last_active: lastRun?.ran_at ?? null };
+    return { ...base, clients, last_active: lastRun?.ran_at ?? null };
   }
 
   async getHealth(): Promise<SystemHealth> {
