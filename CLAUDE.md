@@ -4,6 +4,20 @@
 ## Stack
 NestJS, TypeScript 5.x, Prisma, PostgreSQL 15, Redis 7, Bull, Next.js 14 App Router, shadcn/ui, Tailwind, Docker
 
+## Current Phase: 18 Complete ✅ (2026-05-28)
+
+## TASK-018 Agent UI ✅ (2026-05-28)
+  Agent recommendation UI — report page + action items page
+
+  Completion date  : 2026-05-28
+
+  Frontend         : /dashboard/[clientId]/report — Insights/Actions/To-Dos/History tabs, Run Agent button, PDF export
+                     /dashboard/[clientId]/todos — Action Items page with UserTodo list + filters
+  API routes       : GET/POST agent-report, POST agent-reco run, GET/PATCH agent-actor todos,
+                     PATCH agent-implementor tasks approve/dismiss
+  Sidebar          : "Action Items" (todos) + "Recommendations" (report) links already wired
+  Tests            : 415/415 passing (no regressions)
+
 ## Current Phase: 13 Complete ✅ (2026-05-25)
 
 ## TASK-013 Super Admin Platform ✅ (2026-05-25)
