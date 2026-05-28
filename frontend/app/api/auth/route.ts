@@ -20,7 +20,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
   }
 
-  const { accessToken } = await res.json() as { accessToken: string };
+  const data = await res.json() as { accessToken?: string; mfaRequired?: boolean; mfaSession?: string };
+
+  if (data.mfaRequired) {
+    return NextResponse.json({ mfaRequired: true, mfaSession: data.mfaSession });
+  }
+
+  const accessToken = data.accessToken!;
 
   // Decode role from JWT payload (no verification needed — server-side trust)
   const payload = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64').toString()) as { role?: string };
