@@ -6,7 +6,7 @@ import { AdminService } from './admin.service';
 import { AdminControlsService } from './admin-controls.service';
 import { RequestUser } from '../auth/jwt.strategy';
 import {
-  TriggerRunDto, TriggerTenantDto, ExtendTrialDto, ApplyDiscountDto, ForcePlanDto,
+  TriggerRunDto, TriggerTenantDto, ExtendTrialDto, ApplyDiscountDto, ForcePlanDto, SetMfaRequiredDto,
 } from './dto/admin.dto';
 import { VerticalsService } from '../verticals/verticals.service';
 import { PromptsService } from '../prompts/prompts.service';
@@ -27,6 +27,9 @@ export class AdminController {
 
   @Get('tenants') getTenants() { return this.adminService.getTenants(); }
   @Get('tenants/:tenantId') getTenant(@Param('tenantId') id: string) { return this.adminService.getTenantDetail(id); }
+  @Patch('tenants/:tenantId/mfa-required') setMfaRequired(@Param('tenantId') id: string, @Body() dto: SetMfaRequiredDto) {
+    return this.adminService.setMfaRequired(id, dto.mfa_required);
+  }
 
   @Get('health') getHealth() { return this.adminService.getHealth(); }
   @Get('cost') getCost() { return this.adminService.getCost(); }

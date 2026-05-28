@@ -4,6 +4,7 @@ export interface TenantRow {
   cost_today_usd: number; mrr_usd: number; health_status: 'healthy' | 'warning' | 'suspended';
 }
 export interface TenantDetail extends TenantRow {
+  mfa_required: boolean;
   clients: { id: string; brand_name: string; is_active: boolean }[];
   last_active: string | null;
 }

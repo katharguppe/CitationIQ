@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsEnum, Min, Max } from 'class-validator';
+import { IsString, IsNumber, IsEnum, IsBoolean, Min, Max } from 'class-validator';
 import { PlanTier } from '@prisma/client';
 
 export type HealthStatus = 'healthy' | 'warning' | 'suspended';
@@ -26,6 +26,10 @@ export class ForcePlanDto {
   @IsEnum(PlanTier) plan!: PlanTier;
 }
 
+export class SetMfaRequiredDto {
+  @IsBoolean() mfa_required!: boolean;
+}
+
 export interface TenantRow {
   id: string;
   name: string;
@@ -40,6 +44,7 @@ export interface TenantRow {
 }
 
 export interface TenantDetail extends TenantRow {
+  mfa_required: boolean;
   clients: { id: string; brand_name: string; is_active: boolean }[];
   last_active: Date | null;
 }
