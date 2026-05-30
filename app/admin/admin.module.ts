@@ -12,6 +12,7 @@ import { PromptEngineModule } from '../prompt-engine/prompt-engine.module';
 import { WeeklyBriefModule } from '../weekly-brief/weekly-brief.module';
 import { BillingModule } from '../billing/billing.module';
 import { PROMPT_RUNS_QUEUE } from '../prompt-engine/prompt-engine.constants';
+import Redis from 'ioredis';
 
 @Module({
   imports: [
@@ -34,11 +35,7 @@ import { PROMPT_RUNS_QUEUE } from '../prompt-engine/prompt-engine.constants';
     SuperAdminGuard,
     {
       provide: 'ADMIN_REDIS',
-      useFactory: () => {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const Redis = require('ioredis');
-        return new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
-      },
+      useFactory: () => new Redis(process.env['REDIS_URL'] ?? 'redis://localhost:6379'),
     },
   ],
 })

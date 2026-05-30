@@ -24,14 +24,14 @@ export class AdminControlsService {
     });
   }
 
-  async triggerWeeklyBrief(tenantId: string): Promise<void> {
+  async triggerWeeklyBrief(_tenantId: string): Promise<void> {
     const monday = new Date();
     monday.setDate(monday.getDate() - monday.getDay() + 1);
     monday.setHours(0, 0, 0, 0);
     await this.weeklyBrief.generateWeeklyBriefs(monday);
   }
 
-  async regenerateReport(tenantId: string): Promise<void> {
+  async regenerateReport(_tenantId: string): Promise<void> {
     const monday = new Date();
     monday.setDate(monday.getDate() - monday.getDay() + 1);
     monday.setHours(0, 0, 0, 0);

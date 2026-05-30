@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PROMPT_RUNS_QUEUE } from '../prompt-engine/prompt-engine.constants';
 import {
   TenantRow, TenantDetail, SystemHealth, CostReport,
-  HealthStatus, QueueHealth, CostRow, TenantCostRow,
+  HealthStatus, CostRow, TenantCostRow,
 } from './dto/admin.dto';
 
 const MRR: Record<string, number> = { starter: 0, growth: 4999, enterprise: 14999 };
