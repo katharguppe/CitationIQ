@@ -414,7 +414,14 @@ describe('ContentAgent (e2e)', () => {
       await prisma.tenant.deleteMany({ where: { id: { in: tids } } });
     }
     await prisma.vertical.deleteMany({ where: { slug: 'content-agent-e2e-auto' } });
-    await prisma.tenant.deleteMany({ where: { slug: 'ignored-viewer-e2e' } });
+    const ignoredTenant = await prisma.tenant.findFirst({ where: { slug: 'ignored-viewer-e2e' }, select: { id: true } });
+    if (ignoredTenant) {
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: ignoredTenant.id } });
+      await prisma.notification.deleteMany({ where: { tenant_id: ignoredTenant.id } });
+      await prisma.prompt.deleteMany({ where: { tenant_id: ignoredTenant.id } });
+      await prisma.user.deleteMany({ where: { tenant_id: ignoredTenant.id } });
+      await prisma.tenant.deleteMany({ where: { id: ignoredTenant.id } });
+    }
     await app.close();
   });
 
