@@ -19,7 +19,7 @@ export class CerebrasAdapter implements IEngineAdapter {
 
   async execute(promptText: string): Promise<EngineResult> {
     const response = await this.client.chat.completions.create({
-      model: 'llama3.1-8b',
+      model: 'gpt-oss-120b',
       max_tokens: 1000,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },

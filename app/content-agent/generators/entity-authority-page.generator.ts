@@ -58,7 +58,7 @@ export class EntityAuthorityPageGeneratorService {
     let html: string;
     try {
       const response = await this.openai.chat.completions.create({
-        model: 'llama3.1-8b',
+        model: 'gpt-oss-120b',
         max_tokens: 4000,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },

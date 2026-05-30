@@ -415,7 +415,7 @@ export class PrService {
 
     try {
       const res = await this.cerebras.chat.completions.create({
-        model: 'llama3.1-8b',
+        model: 'gpt-oss-120b',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 100,
         temperature: 0.4,
@@ -452,7 +452,7 @@ export class PrService {
 
     try {
       const res = await this.cerebras.chat.completions.create({
-        model: 'llama3.1-8b',
+        model: 'gpt-oss-120b',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 600,
         temperature: 0.3,

@@ -41,7 +41,7 @@ export class DiagnosticsSummaryService {
     let text = '';
     try {
       const response = await this.client.chat.completions.create({
-        model: 'llama3.1-8b',
+        model: 'gpt-oss-120b',
         max_tokens: 1200,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
