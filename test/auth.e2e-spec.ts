@@ -9,6 +9,7 @@ import * as request from 'supertest';
 import { AppModule } from '../app/app.module';
 import { MailService } from '../app/mail/mail.service';
 import { PrismaService } from '../app/prisma/prisma.service';
+import { mockMailService } from './helpers/mail.mock';
 
 // ── Test RS256 key pair (generated once, set before any module loads) ─────────
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -51,7 +52,7 @@ describe('Auth (e2e)', () => {
       // Bypass rate limiting for the main suite — the rate-limit test uses its own app
       builder = builder.overrideGuard(ThrottlerGuard).useValue({ canActivate: () => true });
     }
-    builder = builder.overrideProvider(MailService).useValue({ sendVerificationEmail: jest.fn() });
+    builder = builder.overrideProvider(MailService).useValue(mockMailService);
     const fixture: TestingModule = await builder.compile();
     const a = fixture.createNestApplication();
     a.use(cookieParser());

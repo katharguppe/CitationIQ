@@ -15,6 +15,7 @@ import { PrismaService } from '../app/prisma/prisma.service';
 import { NotificationsService } from '../app/notifications/notifications.service';
 import { NotificationSeverity, NotificationType } from '../app/notifications/notifications.types';
 import { MailService } from '../app/mail/mail.service';
+import { mockMailService } from './helpers/mail.mock';
 
 describe('Notifications E2E', () => {
   let app: INestApplication;
@@ -32,11 +33,7 @@ describe('Notifications E2E', () => {
       imports: [AppModule],
     })
       .overrideProvider(MailService)
-      .useValue({
-        sendNotificationEmail: jest.fn().mockResolvedValue(undefined),
-        sendDigestEmail: jest.fn().mockResolvedValue(undefined),
-        sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
-      })
+      .useValue(mockMailService)
       .compile();
 
     app = moduleFixture.createNestApplication();

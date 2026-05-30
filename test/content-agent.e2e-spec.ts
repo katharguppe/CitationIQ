@@ -5,6 +5,8 @@ import * as cookieParser from 'cookie-parser';
 import * as request from 'supertest';
 import { AppModule } from '../app/app.module';
 import { PrismaService } from '../app/prisma/prisma.service';
+import { MailService } from '../app/mail/mail.service';
+import { mockMailService } from './helpers/mail.mock';
 import { FaqPageGeneratorService } from '../app/content-agent/generators/faq-page.generator';
 import { ComparisonPageGeneratorService } from '../app/content-agent/generators/comparison-page.generator';
 import { EntityAuthorityPageGeneratorService } from '../app/content-agent/generators/entity-authority-page.generator';
@@ -207,6 +209,7 @@ const mockArticle = { generate: jest.fn() };
 
 async function buildApp(): Promise<INestApplication> {
   const fixture = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(MailService).useValue(mockMailService)
     .overrideProvider(FaqPageGeneratorService).useValue(mockFaq)
     .overrideProvider(ComparisonPageGeneratorService).useValue(mockComparison)
     .overrideProvider(EntityAuthorityPageGeneratorService).useValue(mockEntity)

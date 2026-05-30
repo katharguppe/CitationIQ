@@ -5,6 +5,8 @@ import * as cookieParser from 'cookie-parser';
 import * as request from 'supertest';
 import { AppModule } from '../app/app.module';
 import { PrismaService } from '../app/prisma/prisma.service';
+import { MailService } from '../app/mail/mail.service';
+import { mockMailService } from './helpers/mail.mock';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 process.env['JWT_PRIVATE_KEY'] = Buffer.from(
@@ -49,7 +51,9 @@ const BASE_PROMPT = {
 };
 
 async function buildApp(): Promise<INestApplication> {
-  const fixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const fixture = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(MailService).useValue(mockMailService)
+    .compile();
   const app = fixture.createNestApplication();
   app.use(cookieParser());
   app.useGlobalPipes(
