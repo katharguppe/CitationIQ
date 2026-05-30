@@ -100,6 +100,9 @@ describe('Tenants E2E', () => {
       }
       await prisma.client.deleteMany({ where: { tenant_id: { in: _pcTids } } });
       await prisma.user.deleteMany({ where: { tenant_id: { in: _pcTids } } });
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: { in: _pcTids } } });
+      await prisma.notification.deleteMany({ where: { tenant_id: { in: _pcTids } } });
+      await prisma.prompt.deleteMany({ where: { tenant_id: { in: _pcTids } } });
       await prisma.tenant.deleteMany({ where: { id: { in: _pcTids } } });
     }
 
@@ -162,6 +165,9 @@ describe('Tenants E2E', () => {
     });
     await prisma.user.deleteMany({ where: { email: { in: [A.email, B.email] } } });
     if (tenantIds.length) {
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: { in: tenantIds } } });
+      await prisma.notification.deleteMany({ where: { tenant_id: { in: tenantIds } } });
+      await prisma.prompt.deleteMany({ where: { tenant_id: { in: tenantIds } } });
       await prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });
     }
     if (verticalId) await prisma.vertical.deleteMany({ where: { id: verticalId } });

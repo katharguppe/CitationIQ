@@ -286,6 +286,9 @@ describe('ContentAgent (e2e)', () => {
         await prisma.refreshToken.deleteMany({ where: { user_id: { in: oldUids } } });
         await prisma.user.deleteMany({ where: { id: { in: oldUids } } });
       }
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: { in: oldTids } } });
+      await prisma.notification.deleteMany({ where: { tenant_id: { in: oldTids } } });
+      await prisma.prompt.deleteMany({ where: { tenant_id: { in: oldTids } } });
       await prisma.tenant.deleteMany({ where: { id: { in: oldTids } } });
     }
 
@@ -405,6 +408,9 @@ describe('ContentAgent (e2e)', () => {
         await prisma.refreshToken.deleteMany({ where: { user_id: { in: uids } } });
         await prisma.user.deleteMany({ where: { id: { in: uids } } });
       }
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: { in: tids } } });
+      await prisma.notification.deleteMany({ where: { tenant_id: { in: tids } } });
+      await prisma.prompt.deleteMany({ where: { tenant_id: { in: tids } } });
       await prisma.tenant.deleteMany({ where: { id: { in: tids } } });
     }
     await prisma.vertical.deleteMany({ where: { slug: 'content-agent-e2e-auto' } });

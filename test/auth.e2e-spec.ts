@@ -73,6 +73,10 @@ describe('Auth (e2e)', () => {
       await prisma.user.deleteMany({ where: { id: { in: cleanupUserIds } } });
     }
     if (cleanupTenantIds.length) {
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: { in: cleanupTenantIds } } });
+      await prisma.notification.deleteMany({ where: { tenant_id: { in: cleanupTenantIds } } });
+      await prisma.competitor.deleteMany({ where: { tenant_id: { in: cleanupTenantIds } } });
+      await prisma.prompt.deleteMany({ where: { tenant_id: { in: cleanupTenantIds } } });
       await prisma.tenant.deleteMany({ where: { id: { in: cleanupTenantIds } } });
     }
     await app.close();

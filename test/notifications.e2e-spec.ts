@@ -7,6 +7,7 @@
  * Uses real PrismaService with test database, mocked MailService, and EventEmitter2.
  */
 
+import { generateKeyPairSync } from 'crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -16,6 +17,13 @@ import { NotificationsService } from '../app/notifications/notifications.service
 import { NotificationSeverity, NotificationType } from '../app/notifications/notifications.types';
 import { MailService } from '../app/mail/mail.service';
 import { mockMailService } from './helpers/mail.mock';
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+process.env['JWT_PRIVATE_KEY'] = Buffer.from(privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()).toString('base64');
+process.env['JWT_PUBLIC_KEY'] = Buffer.from(publicKey.export({ type: 'spki', format: 'pem' }).toString()).toString('base64');
+process.env['JWT_EXPIRES_IN'] = '86400';
+process.env['REFRESH_TOKEN_EXPIRES_IN'] = '2592000';
+process.env['ENCRYPTION_KEY'] = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
 
 describe('Notifications E2E', () => {
   let app: INestApplication;

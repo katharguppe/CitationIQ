@@ -124,6 +124,8 @@ describe('Prompts E2E', () => {
         await prisma.refreshToken.deleteMany({ where: { user_id: { in: _pcUids } } });
       }
       await prisma.user.deleteMany({ where: { tenant_id: { in: _pcTids } } });
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: { in: _pcTids } } });
+      await prisma.notification.deleteMany({ where: { tenant_id: { in: _pcTids } } });
       await prisma.tenant.deleteMany({ where: { id: { in: _pcTids } } });
     }
     const _leftoverVert = await prisma.vertical.findFirst({ where: { slug: 'e2e-prompts-vertical' } });
@@ -206,7 +208,12 @@ describe('Prompts E2E', () => {
     await prisma.user.deleteMany({ where: { email: { in: emails } } });
 
     const tids = [superTenantId, tenantId, otherTenantId].filter((id): id is string => !!id);
-    if (tids.length) await prisma.tenant.deleteMany({ where: { id: { in: tids } } });
+    if (tids.length) {
+      await prisma.billingEvent.deleteMany({ where: { tenant_id: { in: tids } } });
+      await prisma.notification.deleteMany({ where: { tenant_id: { in: tids } } });
+      await prisma.prompt.deleteMany({ where: { tenant_id: { in: tids } } });
+      await prisma.tenant.deleteMany({ where: { id: { in: tids } } });
+    }
 
     await app.close();
   }, 60000);
