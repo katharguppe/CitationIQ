@@ -167,7 +167,7 @@ export class PromptsService {
     });
   }
 
-  async clusters(clientId: string, user: RequestUser): Promise<{
+  async clusters(clientId: string, _user: RequestUser): Promise<{
     label: string;
     intent_type: string;
     prompts: { id: string; text: string; intent_type: string }[];

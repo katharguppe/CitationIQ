@@ -16,7 +16,7 @@ export class AnalyticsSovService {
     private readonly citation: AnalyticsCitationService,
   ) {}
 
-  async getShareOfVoice(clientId: string, tenantId: string): Promise<SovEntry[]> {
+  async getShareOfVoice(clientId: string, _tenantId: string): Promise<SovEntry[]> {
     const client = await this.prisma.client.findUnique({
       where: { id: clientId },
       select: { brand_name: true, vertical_id: true },

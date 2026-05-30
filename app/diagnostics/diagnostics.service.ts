@@ -93,7 +93,7 @@ export class DiagnosticsService {
     } else {
       competitorProfile = this.crawler.buildSiteProfile(competitorPages);
       clientProfile = this.crawler.buildSiteProfile(clientPages);
-      const { onSiteGaps, offSiteGaps, recommendedActions } = this.diff.computeGaps(
+      const { onSiteGaps, recommendedActions } = this.diff.computeGaps(
         clientProfile,
         competitorProfile,
       );
