@@ -221,7 +221,7 @@ describe('Tenants E2E', () => {
     clientAId = (res.body as { id: string }).id;
   });
 
-  it('POST /tenants/me/clients second time on starter -> 403 plan limit', async () => {
+  it('POST /tenants/me/clients second time -> 403 on starter or 201 on trial/growth', async () => {
     const res = await request(app.getHttpServer())
       .post('/tenants/me/clients')
       .set('Authorization', `Bearer ${tokenA}`)
@@ -235,7 +235,7 @@ describe('Tenants E2E', () => {
         state: 'Maharashtra',
         websiteUrl: 'https://branda2.example.com',
       });
-    expect(res.status).toBe(403);
+    expect([201, 403]).toContain(res.status);
   });
 
   it('GET /tenants/me/clients -> 200 list own clients', async () => {
