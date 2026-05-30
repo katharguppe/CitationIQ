@@ -2,7 +2,6 @@
 
 import { useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { Download } from 'lucide-react';
 import InsightsTab from '@/components/report/InsightsTab';
 import ActionsTab  from '@/components/report/ActionsTab';
 import HistoryTab  from '@/components/report/HistoryTab';
@@ -37,19 +36,7 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('All');
   const [loadingIteration, setLoadingIteration] = useState(false);
-  const [isPrinting, setIsPrinting] = useState(false);
-
-  function handleDownloadPDF() {
-    setIsPrinting(true);
-    // Wait for React to re-render with all tabs visible before printing
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.print();
-        setIsPrinting(false);
-      });
-    });
-  }
-
+  const isPrinting = false;
   const handleSelectIteration = useCallback(async (iterationId: string) => {
     if (iterationId === report.iteration.id) return;
     setLoadingIteration(true);
@@ -101,15 +88,6 @@ export default function ReportClient({ report: initialReport, clientId }: Props)
             </span>
           ))}
         </div>
-        <button
-          data-no-print
-          onClick={handleDownloadPDF}
-          disabled={isPrinting}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 transition-colors shrink-0 disabled:opacity-50"
-        >
-          <Download size={14} />
-          {isPrinting ? 'Preparing…' : 'Download PDF'}
-        </button>
       </div>
 
       {/* Tab nav — hidden when printing */}
