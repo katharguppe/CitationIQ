@@ -77,6 +77,11 @@ jobs:
       ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
       ALLOWED_ORIGINS: "http://localhost:3001"
       DAILY_COST_ALERT_THRESHOLD: "10"
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
 
     steps:
       - uses: actions/checkout@v4
@@ -95,6 +100,9 @@ jobs:
 
       - name: Run migrations
         run: npx prisma migrate deploy
+
+      - name: Seed database
+        run: npx ts-node -r tsconfig-paths/register prisma/seed/index.ts
 
       - name: Run E2E tests
         run: npm run test:e2e
