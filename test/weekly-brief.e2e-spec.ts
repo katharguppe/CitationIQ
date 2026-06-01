@@ -4,6 +4,7 @@ import { generateKeyPairSync } from 'crypto';
 import { AppModule } from '../app/app.module';
 import { PrismaService } from '../app/prisma/prisma.service';
 import { WeeklyBriefService } from '../app/weekly-brief/weekly-brief.service';
+import { DownstreamTrigger } from '../app/weekly-brief/helpers/downstream-trigger';
 
 // Set up required environment variables before any modules are imported
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -26,7 +27,13 @@ describe('WeeklyBrief E2E - 4 Consecutive Weeks (Exit Criteria)', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(DownstreamTrigger)
+      .useValue({
+        triggerGapReportIfNeeded: jest.fn().mockResolvedValue(undefined),
+        triggerContentDraftsForWorstPrompts: jest.fn().mockResolvedValue(undefined),
+      })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
