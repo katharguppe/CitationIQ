@@ -23,7 +23,7 @@ function ResetPasswordContent() {
       const res = await fetch('/api/auth/password-reset/confirm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, newPassword: password }),
+        body: JSON.stringify({ resetToken: token, newPassword: password }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({})) as { message?: string };
