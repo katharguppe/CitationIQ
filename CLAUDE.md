@@ -27,6 +27,11 @@ NestJS, TypeScript 5.x, Prisma, PostgreSQL 15, Redis 7, Bull, Next.js 14 App Rou
     Production build   : 28/28 pages clean, 0 TypeScript errors
     Tests              : 415/415 passing, 51 suites
 
+  E2E fix (commit 9f006b4e):
+    weekly-brief.e2e-spec.ts : mocked DownstreamTrigger to prevent Cerebras 429 rate limit
+    E2E results              : 9/9 suites passing, 111/111 tests passing
+    Total tests              : 526/526 passing (415 unit + 111 E2E)
+
   TASK-013 Super Admin Platform : code complete ✅, pending Sir UAT sign-off ⏳
   TASK-007 open item            : segment_article client mention = prompt-level only, not a code gap (by design)
 
