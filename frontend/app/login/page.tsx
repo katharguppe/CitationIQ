@@ -66,6 +66,10 @@ export default function LoginPage() {
 
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
+          <div className="text-right">
+            <Link href="/forgot-password" className="text-xs text-blue-600 hover:underline">Forgot password?</Link>
+          </div>
+
           <button
             type="submit"
             disabled={loading}
