@@ -6,6 +6,26 @@ NestJS, TypeScript 5.x, Prisma, PostgreSQL 15, Redis 7, Bull, Next.js 14 App Rou
 
 ## Current Phase: 18 Complete ✅ (2026-05-28)
 
+## Session 2026-06-02 ✅ (final commit: 8dae44aa)
+
+  Security & correctness fixes (full codebase audit):
+
+  billing.controller.ts   : Added @UseGuards(JwtAuthGuard) to all 5 authenticated endpoints
+                            (subscribe, cancel, plan, trial/start, status) — was missing per original plan spec
+                            webhook endpoint intentionally left unguarded (HMAC auth)
+  agent-implementor.service.ts : Added await to dismiss() Prisma update — DB write now completes
+                            before HTTP response is returned (was fire-and-forget)
+
+  Verified not issues (audit false positives):
+    extraction.controller.ts     : Debug-only endpoint, not PRD-facing — no guard needed
+    weekly-brief.controller.ts   : Intentional internal/admin trigger — no guard needed
+    agent-implementor.processor.ts : FK constraints guarantee iteration+client always exist
+    extraction.service.ts:43     : Debug endpoint only, low risk
+
+  Tests after fixes : 526/526 passing (415 unit + 111 E2E)
+  TypeScript        : 0 errors backend + frontend
+  Pending           : Same 3 non-code items from 2026-06-01 (Razorpay keys, UAT, prod deploy)
+
 ## Session 2026-06-01 ✅ (final commit: 09e7ae65)
 
   TASK-013 gap fixes (commit e4faa3cc):
