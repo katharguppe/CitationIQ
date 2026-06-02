@@ -51,13 +51,16 @@ export class ComparisonPageGeneratorService {
     try {
       const response = await this.openai.chat.completions.create({
         model: 'gpt-oss-120b',
-        max_tokens: 4500,
+        max_tokens: 8000,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: userMessage },
         ],
       });
       html = response.choices[0]?.message.content?.trim() ?? '';
+      if (!html.includes('</html>')) {
+        html = html + '\n</body>\n</html>';
+      }
     } catch (err) {
       throw new Error(`Comparison page generation failed: ${(err as Error).message}`);
     }

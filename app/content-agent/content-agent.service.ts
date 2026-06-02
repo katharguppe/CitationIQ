@@ -27,6 +27,7 @@ const BUYER_STAGE_LABELS: Record<string, string> = {
 const VALID_TRANSITIONS: Partial<Record<ContentStatus, ContentStatus[]>> = {
   [ContentStatus.draft]: [ContentStatus.approved, ContentStatus.revision_requested, ContentStatus.rejected],
   [ContentStatus.approved]: [ContentStatus.published, ContentStatus.revision_requested],
+  [ContentStatus.revision_requested]: [ContentStatus.revision_requested, ContentStatus.rejected],
 };
 
 @Injectable()
@@ -175,18 +176,32 @@ export class ContentAgentService {
       siteFactualClaims,
     );
 
-    const newOutput = await this.saveOutput({
-      clientId: original.client_id,
-      tenantId,
-      targetPromptId: original.target_prompt_id ?? undefined,
-      contentType: original.type,
-      generated,
-      previousVersionId: original.id,
+    const validation = this.validator.validate(generated.title, generated.htmlContent, original.type);
+
+    if (validation.issues.length > 0) {
+      this.logger.warn(
+        `${validation.issues.length} validation issue(s): ` +
+          validation.issues.map((i) => i.rule).join(', '),
+      );
+    }
+
+    const updatedOutput = await this.prisma.contentOutput.update({
+      where: { id: outputId },
+      data: {
+        title: generated.title,
+        html_content: generated.htmlContent,
+        schema_json: generated.schemaJson as object,
+        generation_prompt: generated.generationPrompt,
+        status: ContentStatus.draft,
+        review_notes: validation.issues.length > 0
+          ? this.validator.formatIssuesSummary(validation.issues)
+          : null,
+      },
     });
 
-    await this.notifyDraftCreated(tenantId, original.client_id, newOutput.id, newOutput.title, original.type);
+    await this.notifyDraftCreated(tenantId, original.client_id, updatedOutput.id, updatedOutput.title, original.type);
 
-    return newOutput;
+    return updatedOutput;
   }
 
   async publishOutput(tenantId: string, outputId: string): Promise<ContentOutput> {

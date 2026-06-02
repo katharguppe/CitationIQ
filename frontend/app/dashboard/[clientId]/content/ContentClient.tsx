@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import useSWR from 'swr';
-import { X, Eye, CheckCircle, RotateCcw, Loader2, Plus, Download, Globe } from 'lucide-react';
+import { X, Eye, CheckCircle, RotateCcw, Loader2, Plus, Download, Globe, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ContentListItem, ContentStatus, ContentType } from '@/lib/types';
 
@@ -27,6 +27,7 @@ const STATUS_LABELS: Record<ContentStatus, string> = {
   approved: 'Approved',
   revision_requested: 'Revision Requested',
   published: 'Published',
+  rejected: 'Rejected',
 };
 
 const STATUS_COLORS: Record<ContentStatus, string> = {
@@ -34,6 +35,7 @@ const STATUS_COLORS: Record<ContentStatus, string> = {
   approved: 'bg-emerald-50 text-emerald-700',
   revision_requested: 'bg-amber-50 text-amber-700',
   published: 'bg-blue-50 text-blue-700',
+  rejected: 'bg-red-50 text-red-700',
 };
 
 const TABS: { label: string; value: ContentStatus | 'all' }[] = [
@@ -42,6 +44,7 @@ const TABS: { label: string; value: ContentStatus | 'all' }[] = [
   { label: 'Approved', value: 'approved' },
   { label: 'Revision Requested', value: 'revision_requested' },
   { label: 'Published', value: 'published' },
+  { label: 'Rejected', value: 'rejected' },
 ];
 
 // ── Fetcher ───────────────────────────────────────────────────────────────────
@@ -159,6 +162,23 @@ export default function ContentClient({ clientId, initial }: Props) {
     setPreviewItem(null);
   }
 
+  async function handleReject(item: ContentListItem) {
+    setActionLoading(item.id);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/content/output/${item.id}/reject`, { method: 'PATCH' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as { error?: string }).error ?? 'Reject failed');
+      }
+      await mutate();
+    } catch (e) {
+      setActionError((e as Error).message);
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
   async function handleApprove(item: ContentListItem) {
     setActionLoading(item.id);
     setActionError(null);
@@ -199,6 +219,11 @@ export default function ContentClient({ clientId, initial }: Props) {
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error((err as { error?: string }).error ?? 'Request failed');
+      }
+      const regen = await fetch(`/api/content/output/${revisionItem.id}/regenerate`, { method: 'POST' });
+      if (!regen.ok) {
+        const err = await regen.json().catch(() => ({}));
+        throw new Error((err as { error?: string }).error ?? 'Regeneration failed');
       }
       await mutate();
       setRevisionItem(null);
@@ -310,6 +335,7 @@ export default function ContentClient({ clientId, initial }: Props) {
                     busy={actionLoading === item.id}
                     onPreview={() => openPreview(item)}
                     onApprove={() => handleApprove(item)}
+                    onReject={() => handleReject(item)}
                     onRevision={() => openRevision(item)}
                     onDownload={() => handleDownload(item)}
                     onPublish={() => handlePublish(item)}
@@ -345,7 +371,12 @@ export default function ContentClient({ clientId, initial }: Props) {
           <div className="flex-1 overflow-hidden bg-white">
             <iframe
               key={previewItem.id}
-              srcDoc={previewItem.html_content}
+              srcDoc={
+                previewItem.html_content.trim().toLowerCase().startsWith('<!doctype') ||
+                previewItem.html_content.trim().toLowerCase().startsWith('<html')
+                  ? previewItem.html_content
+                  : `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;padding:1.5rem;line-height:1.6;color:#1e293b}</style></head><body>${previewItem.html_content}</body></html>`
+              }
               sandbox="allow-scripts allow-same-origin"
               className="w-full h-full border-0"
               title="Content preview"
@@ -475,12 +506,13 @@ interface RowProps {
   busy: boolean;
   onPreview: () => void;
   onApprove: () => void;
+  onReject: () => void;
   onRevision: () => void;
   onDownload: () => void;
   onPublish: () => void;
 }
 
-function ContentRow({ item, busy, onPreview, onApprove, onRevision, onDownload, onPublish }: RowProps) {
+function ContentRow({ item, busy, onPreview, onApprove, onReject, onRevision, onDownload, onPublish }: RowProps) {
   const issueCount = item.review_notes
     ? parseInt(item.review_notes.match(/^(\d+)/)?.[1] ?? '0', 10)
     : 0;
@@ -583,8 +615,21 @@ function ContentRow({ item, busy, onPreview, onApprove, onRevision, onDownload, 
             </button>
           )}
 
-          {/* Request Revision — draft or approved */}
-          {(item.status === 'draft' || item.status === 'approved') && (
+          {/* Reject — draft or revision_requested */}
+          {(item.status === 'draft' || item.status === 'revision_requested') && (
+            <button
+              onClick={onReject}
+              disabled={busy}
+              title="Reject"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 bg-red-50 rounded-lg hover:bg-red-100 disabled:opacity-50 transition-colors"
+            >
+              <XCircle size={12} />
+              <span className="hidden sm:inline">Reject</span>
+            </button>
+          )}
+
+          {/* Request Revision — draft, approved, or revision_requested */}
+          {(item.status === 'draft' || item.status === 'approved' || item.status === 'revision_requested') && (
             <button
               onClick={onRevision}
               disabled={busy}

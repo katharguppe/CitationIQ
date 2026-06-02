@@ -53,7 +53,8 @@ export type ContentStatus =
   | 'draft'
   | 'approved'
   | 'revision_requested'
-  | 'published';
+  | 'published'
+  | 'rejected';
 
 export interface ContentListItem {
   id: string;
