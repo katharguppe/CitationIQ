@@ -60,7 +60,7 @@ export class AgentImplementorService {
         `AgentTask ${taskId} is already "${task.status}" — only pending tasks can be dismissed`,
       );
     }
-    return this.prisma.agentTask.update({ where: { id: taskId }, data: { status: 'dismissed' } });
+    return await this.prisma.agentTask.update({ where: { id: taskId }, data: { status: 'dismissed' } });
   }
 
   async listTasks(iterationId: string, user: RequestUser) {
