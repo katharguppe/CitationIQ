@@ -576,7 +576,7 @@ describe('ContentAgent (e2e)', () => {
     expect(daysAhead).toBeLessThan(62);
   });
 
-  it('revision path: draft -> request-revision -> regenerate -> new draft with previous_version_id', async () => {
+  it('revision path: draft -> request-revision -> regenerate -> same item updated to draft', async () => {
     const genRes = await request(app.getHttpServer())
       .post('/content/generate')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -597,16 +597,15 @@ describe('ContentAgent (e2e)', () => {
       review_notes: 'Please add more specific pricing data for the SUV category.',
     });
 
-    // Regenerate
+    // Regenerate — updates the same row, does not create a new one
     const regenRes = await request(app.getHttpServer())
       .post(`/content/output/${originalId}/regenerate`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(regenRes.status).toBe(201);
 
-    const newOutput = regenRes.body as { id: string; previous_version_id: string; status: string };
-    expect(newOutput.status).toBe('draft');
-    expect(newOutput.previous_version_id).toBe(originalId);
-    expect(newOutput.id).not.toBe(originalId);
+    const updatedOutput = regenRes.body as { id: string; status: string };
+    expect(updatedOutput.status).toBe('draft');
+    expect(updatedOutput.id).toBe(originalId);
 
     // Generator was called with revision notes
     const lastCall = mockFaq.generate.mock.calls[mockFaq.generate.mock.calls.length - 1] as [{ revisionNotes?: string }];
