@@ -392,7 +392,7 @@ export class CommunityService {
           severity: NotificationSeverity.medium,
           title: `Competitor mentioned without you on ${platformName}`,
           body: `"${thread.title.slice(0, 100)}" — ${signals.competitor_names_mentioned.join(', ')} recommended, ${client.brand_name} not mentioned.`,
-          deep_link: `/offsite/community/${client.id}/threads?opportunities_only=true`,
+          deep_link: `/dashboard/${client.id}/offsite`,
         },
       }).catch((err: Error) =>
         this.logger.warn(`Notification failed: ${err.message}`),
@@ -521,7 +521,7 @@ export class CommunityService {
             severity: NotificationSeverity.critical,
             title: 'High-value community thread — AI citing it frequently',
             body: `Thread cited ${newCount} times by AI engines: ${thread.url}`,
-            deep_link: `/offsite/community/${clientId}/threads`,
+            deep_link: `/dashboard/${clientId}/offsite`,
           },
         }).catch((err: Error) =>
           this.logger.warn(`Citation count notification failed: ${err.message}`),

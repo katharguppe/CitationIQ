@@ -56,7 +56,7 @@ export class AnalyticsAnomalyService {
         severity: NotificationSeverity.critical,
         title: 'Citation Rate Drop Detected',
         body: `Citation rate dropped by ${Math.abs(delta).toFixed(1)} points in 24h (${prev.toFixed(1)}% → ${current.toFixed(1)}%).`,
-        deep_link: `/analytics/${clientId}`,
+        deep_link: `/dashboard/${clientId}/overview`,
       },
     });
 
@@ -113,7 +113,7 @@ export class AnalyticsAnomalyService {
         severity: NotificationSeverity.high,
         title: `Competitor Spike: ${competitorName}`,
         body: `${competitorName} citation rate jumped +${delta.toFixed(1)} points in 24h (${prev.toFixed(1)}% → ${current.toFixed(1)}%).`,
-        deep_link: `/analytics/${clientId}/share-of-voice`,
+        deep_link: `/dashboard/${clientId}/share-of-voice`,
       },
     });
 

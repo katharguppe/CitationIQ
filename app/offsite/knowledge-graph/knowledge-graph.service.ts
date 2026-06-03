@@ -382,7 +382,7 @@ export class KnowledgeGraphService {
           body: changes.length > 0
             ? `New signals: ${changes.join(', ')}.`
             : `Entity signals lost for ${client.brand_name} — review recommended.`,
-          deep_link: `/offsite/knowledge-graph/${clientId}/latest`,
+          deep_link: `/dashboard/${clientId}/offsite`,
         },
       }).catch((err: Error) =>
         this.logger.warn(`Notification failed: ${err.message}`),

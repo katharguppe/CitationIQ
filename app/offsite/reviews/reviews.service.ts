@@ -419,7 +419,7 @@ export class ReviewsService {
             severity: NotificationSeverity.high,
             title: `${review.rating}-star review on ${platform}`,
             body: `New negative review from ${review.reviewer_name ?? 'anonymous'}: "${review.review_text.slice(0, 120)}…" — de-escalation draft is being generated.`,
-            deep_link: `/offsite/reviews/${clientId}/snapshots?is_negative=true`,
+            deep_link: `/dashboard/${clientId}/offsite`,
           },
         }).catch((err: Error) =>
           this.logger.warn(`Notification create failed: ${err.message}`),

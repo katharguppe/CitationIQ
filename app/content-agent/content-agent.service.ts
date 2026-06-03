@@ -446,7 +446,7 @@ export class ContentAgentService {
           severity: NotificationSeverity.high,
           title: `Content draft ready: "${title}"`,
           body: `A new ${contentType.replace(/_/g, ' ')} draft is ready for your review and approval.`,
-          deep_link: `/content/output/${outputId}`,
+          deep_link: `/dashboard/${clientId}/content`,
         },
       });
 

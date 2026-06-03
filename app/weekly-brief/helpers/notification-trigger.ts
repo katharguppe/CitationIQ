@@ -29,7 +29,7 @@ export class NotificationTrigger {
           severity,
           title,
           body,
-          deep_link: `/dashboard/${clientId}/briefs`,
+          deep_link: `/dashboard/${clientId}/overview`,
         },
       });
 

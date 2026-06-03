@@ -188,7 +188,7 @@ export class PrService {
           severity: NotificationSeverity.medium,
           title: `New PR opportunity for ${client.brand_name}`,
           body: `"${item.title.slice(0, 100)}" — relevance ${Math.round(score * 100)}%. Press release draft ready.`,
-          deep_link: `/offsite/pr/${clientId}/signals`,
+          deep_link: `/dashboard/${clientId}/offsite`,
         },
       }).catch((err: Error) => this.logger.warn(`Notification failed: ${err.message}`));
 

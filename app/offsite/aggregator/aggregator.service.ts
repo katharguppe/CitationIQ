@@ -421,7 +421,7 @@ export class AggregatorService {
           severity: NotificationSeverity.high,
           title: `${competitor.name} updated their ${platform} profile`,
           body: `The aggregator profile for ${competitor.name} on ${platform} has changed. Review their update and consider refreshing your own profile to maintain competitive parity.`,
-          deep_link: `/offsite/aggregator/${clientId}/latest`,
+          deep_link: `/dashboard/${clientId}/offsite`,
         },
       }).catch((err: Error) =>
         this.logger.warn(`Failed to create competitor-change notification: ${err.message}`),
