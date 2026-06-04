@@ -702,7 +702,6 @@ describe('ContentAgent (e2e)', () => {
       .type('application/json')
       .send({ clientId, contentType: 'faq_page' });
     expect(genRes.status).toBe(201);
-    const outputId = (genRes.body as { id: string }).id;
 
     const notif = await prisma.notification.findFirst({
       where: { tenant_id: tenantId, deep_link: `/dashboard/${clientId}/content` },
