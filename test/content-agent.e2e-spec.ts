@@ -705,7 +705,7 @@ describe('ContentAgent (e2e)', () => {
     const outputId = (genRes.body as { id: string }).id;
 
     const notif = await prisma.notification.findFirst({
-      where: { tenant_id: tenantId, deep_link: `/content/output/${outputId}` },
+      where: { tenant_id: tenantId, deep_link: `/dashboard/${clientId}/content` },
     });
     expect(notif).not.toBeNull();
     expect(notif?.type).toBe('content_draft_ready');
