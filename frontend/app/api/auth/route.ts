@@ -27,9 +27,10 @@ export async function POST(request: Request) {
   const role = payload.role ?? 'tenant_admin';
 
   const response = NextResponse.json({ ok: true, role });
+  const isHttps = process.env.APP_URL?.startsWith('https://') ?? false;
   response.cookies.set('aeo_access_token', accessToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttps,
     sameSite: 'lax',
     maxAge: 86400,
     path: '/',
