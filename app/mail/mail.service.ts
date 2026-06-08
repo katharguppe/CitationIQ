@@ -24,7 +24,7 @@ export class MailService {
   }
 
   async sendVerificationEmail(to: string, token: string): Promise<void> {
-    const link = `${this.appUrl}/auth/verify-email?token=${token}`;
+    const link = `${this.appUrl}/verify-email?token=${token}`;
     await this.transporter.sendMail({
       from: this.from,
       to,
