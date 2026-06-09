@@ -9,6 +9,7 @@ import { IterationService } from '../iteration/iteration.service';
 const SCHEDULED_ENGINES: AiEngine[] = [
   AiEngine.chatgpt,
   AiEngine.cerebras,
+  AiEngine.gemini,
 ];
 
 @Injectable()
