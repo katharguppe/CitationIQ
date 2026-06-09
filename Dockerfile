@@ -4,10 +4,13 @@ COPY package*.json ./
 RUN npm ci --ignore-scripts
 
 # ── development target (used by docker-compose for local dev) ──────────────────
-FROM base AS development
+FROM node:20 AS development
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --ignore-scripts
 COPY . .
 RUN npx prisma generate
-RUN npx playwright install chromium
+RUN npx playwright install --with-deps chromium
 CMD ["npm", "run", "start:dev"]
 
 # ── build stage ────────────────────────────────────────────────────────────────
