@@ -37,7 +37,7 @@ export class ExtractionHaikuService {
     try {
       const response = await this.client.chat.completions.create({
         model: 'gpt-oss-120b',
-        max_tokens: 1024,
+        max_tokens: 2048,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: USER_TEMPLATE(rawResponse) },
@@ -50,7 +50,14 @@ export class ExtractionHaikuService {
     }
 
     // Strip markdown code fences if model wraps the JSON
-    const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    let cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+
+    // Try to find JSON object within the response if it has surrounding text
+    const jsonStart = cleaned.indexOf('{');
+    const jsonEnd = cleaned.lastIndexOf('}');
+    if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+      cleaned = cleaned.slice(jsonStart, jsonEnd + 1);
+    }
 
     try {
       const parsed = JSON.parse(cleaned) as { mentions?: unknown[] };
@@ -68,6 +75,29 @@ export class ExtractionHaikuService {
         }))
         .filter(m => m.brand.length > 0);
     } catch {
+      // Try to extract individual mention objects from truncated JSON
+      const mentionMatches = cleaned.matchAll(/\{"brand"\s*:\s*"([^"]+)"[^}]*\}/g);
+      const recovered: RawMention[] = [];
+      let idx = 0;
+      for (const match of mentionMatches) {
+        try {
+          const m = JSON.parse(match[0]) as Record<string, unknown>;
+          recovered.push({
+            brand: String(m['brand'] ?? '').trim(),
+            position: typeof m['position'] === 'number' ? m['position'] : idx + 1,
+            sentiment: this.parseSentiment(m['sentiment']),
+            cited_url: typeof m['cited_url'] === 'string' ? m['cited_url'] : null,
+            context_snippet: typeof m['context_snippet'] === 'string'
+              ? String(m['context_snippet']).slice(0, 150)
+              : null,
+          });
+          idx++;
+        } catch { /* skip malformed mention */ }
+      }
+      if (recovered.length > 0) {
+        this.logger.warn(`Extraction recovered ${recovered.length} mention(s) from partial JSON`);
+        return recovered.filter(m => m.brand.length > 0);
+      }
       this.logger.warn(`Extraction returned unparseable JSON — skipping. Raw: ${text.slice(0, 200)}`);
       return [];
     }
