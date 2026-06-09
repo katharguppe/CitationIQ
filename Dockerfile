@@ -7,6 +7,7 @@ RUN npm ci --ignore-scripts
 FROM base AS development
 COPY . .
 RUN npx prisma generate
+RUN npx playwright install chromium
 CMD ["npm", "run", "start:dev"]
 
 # ── build stage ────────────────────────────────────────────────────────────────
