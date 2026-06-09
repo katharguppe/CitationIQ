@@ -8,7 +8,6 @@ import { IterationService } from '../iteration/iteration.service';
 // Engines available for scheduled runs (stubs excluded)
 const SCHEDULED_ENGINES: AiEngine[] = [
   AiEngine.chatgpt,
-  AiEngine.claude,
   AiEngine.cerebras,
 ];
 

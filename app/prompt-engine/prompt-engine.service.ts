@@ -10,7 +10,6 @@ import { IterationService } from './iteration/iteration.service';
 
 const DEFAULT_ENGINES: AiEngine[] = [
   AiEngine.chatgpt,
-  AiEngine.claude,
   AiEngine.cerebras,
 ];
 
