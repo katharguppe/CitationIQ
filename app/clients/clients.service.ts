@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AgentPromptGeneratorService } from '../prompt-engine/agent-prompt-generator.service';
+import { CompetitorsService } from '../competitors/competitors.service';
 import { UpdateClientProfileDto } from './dto/update-client-profile.dto';
 import { CreateClientDto } from './dto/create-client.dto';
 
@@ -12,6 +13,7 @@ export class ClientsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly agentPromptGenerator: AgentPromptGeneratorService,
+    private readonly competitorsService: CompetitorsService,
   ) {}
 
   findAllForTenant(tenantId: string) {
@@ -122,6 +124,11 @@ export class ClientsService {
         created_at: true,
       },
     });
+
+    // Auto-seed baseline competitors for this tenant+vertical
+    this.competitorsService.seed(tenantId, dto.verticalId).catch((err: Error) =>
+      this.logger.warn(`Auto competitor seed failed for client ${client.id}: ${err.message}`),
+    );
 
     // Auto-generate 8 agent prompts if brand_description is provided
     if (dto.brand_description) {

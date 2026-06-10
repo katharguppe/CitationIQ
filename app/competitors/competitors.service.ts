@@ -202,9 +202,9 @@ export class CompetitorsService {
     });
     if (!vertical) throw new NotFoundException('Vertical not found');
 
-    // Idempotency check: platform-wide — count all active competitors for vertical across all tenants
+    // Idempotency check: per-tenant — skip if this tenant already has competitors for this vertical
     const count = await this.prisma.competitor.count({
-      where: { vertical_id: verticalId, is_active: true },
+      where: { vertical_id: verticalId, tenant_id: tenantId, is_active: true },
     });
     if (count >= 10) {
       console.log(
