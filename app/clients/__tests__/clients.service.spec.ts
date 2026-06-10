@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ClientsService } from '../clients.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AgentPromptGeneratorService } from '../../prompt-engine/agent-prompt-generator.service';
+import { CompetitorsService } from '../../competitors/competitors.service';
 import { NotFoundException } from '@nestjs/common';
 
 describe('ClientsService', () => {
@@ -22,6 +23,7 @@ describe('ClientsService', () => {
         ClientsService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AgentPromptGeneratorService, useValue: {} },
+        { provide: CompetitorsService, useValue: { seed: jest.fn().mockResolvedValue([]) } },
       ],
     }).compile();
 

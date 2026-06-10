@@ -15,6 +15,7 @@ import { ClientsController } from '../clients.controller';
 import { ClientsService } from '../clients.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AgentPromptGeneratorService } from '../../prompt-engine/agent-prompt-generator.service';
+import { CompetitorsService } from '../../competitors/competitors.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 
@@ -75,6 +76,7 @@ async function buildApp(overrides: {
       ClientsService,
       { provide: PrismaService, useValue: prismaMock },
       { provide: AgentPromptGeneratorService, useValue: {} },
+      { provide: CompetitorsService, useValue: { seed: jest.fn().mockResolvedValue([]) } },
     ],
   })
     .overrideGuard(JwtAuthGuard)
