@@ -54,15 +54,13 @@ const ENGINE_LABEL: Record<string, string> = {
   cerebras: 'Cerebras',
 };
 
-function fillTokens(text: string, brand: string, city: string, model: string): string {
+function fillTokens(text: string, brand: string, city: string): string {
   return text
     .replace(/\{brand\}/g, brand || '{brand}')
-    .replace(/\{city\}/g, city || '{city}')
-    .replace(/\{model\}/g, model || '{model}')
-    .replace(/\{[^}]+\}/g, m => m);
+    .replace(/\{city\}/g, city || '{city}');
 }
 
-export default function PromptsClient({ clientId, initial, brand = '', city = '', model = '' }: Props) {
+export default function PromptsClient({ clientId, initial, brand = '', city = '' }: Props) {
   const { data, isLoading } = useSWR<PromptAnalysis[]>(
     ['prompts', clientId],
     () => proxyFetch<PromptAnalysis[]>(clientId, 'prompts'),
@@ -220,7 +218,7 @@ export default function PromptsClient({ clientId, initial, brand = '', city = ''
             <ul className="divide-y divide-slate-100">
               {searchResults.map(r => (
                 <li key={r.id} className="px-4 py-3 flex items-center justify-between gap-4">
-                  <p className="text-sm text-slate-700 flex-1">{fillTokens(r.text, brand, city, model)}</p>
+                  <p className="text-sm text-slate-700 flex-1">{fillTokens(r.text, brand, city)}</p>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${INTENT_BADGE[r.intent_type] ?? 'bg-slate-100 text-slate-600'}`}>
                       {r.intent_type.replace(/_/g, ' ')}
@@ -297,7 +295,7 @@ export default function PromptsClient({ clientId, initial, brand = '', city = ''
               </div>
               <ul className="divide-y divide-slate-100">
                 {group.prompts.map(p => (
-                  <li key={p.id} className="px-4 py-3 text-sm text-slate-700">{fillTokens(p.text, brand, city, model)}</li>
+                  <li key={p.id} className="px-4 py-3 text-sm text-slate-700">{fillTokens(p.text, brand, city)}</li>
                 ))}
               </ul>
             </div>
@@ -342,7 +340,7 @@ export default function PromptsClient({ clientId, initial, brand = '', city = ''
                         {expandedId === p.prompt_id
                           ? <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           : <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
-                        <p className="truncate" title={fillTokens(p.text, brand, city, model)}>{fillTokens(p.text, brand, city, model)}</p>
+                        <p className="truncate" title={fillTokens(p.text, brand, city)}>{fillTokens(p.text, brand, city)}</p>
                       </div>
                     </td>
                     <td className="px-4 py-3">
