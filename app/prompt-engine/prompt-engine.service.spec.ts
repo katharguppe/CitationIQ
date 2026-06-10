@@ -42,9 +42,9 @@ describe('PromptEngineService.triggerClientRun', () => {
 
   const mockClient = { id: 'c1', tenant_id: 'tenant1', vertical_id: 'v1' };
   const mockPrompts = [{ id: 'p1' }, { id: 'p2' }];
-  const DEFAULT_ENGINES = [AiEngine.chatgpt, AiEngine.claude, AiEngine.cerebras];
+  const DEFAULT_ENGINES = [AiEngine.chatgpt, AiEngine.cerebras, AiEngine.gemini];
 
-  it('enqueues all active prompts for the client across 3 default engines (including Cerebras)', async () => {
+  it('enqueues all active prompts for the client across 3 default engines (chatgpt, cerebras, gemini)', async () => {
     mockPrisma.client.findFirst.mockResolvedValue(mockClient);
     mockPrisma.prompt.findMany.mockResolvedValue(mockPrompts);
     mockQueue.enqueue

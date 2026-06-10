@@ -107,6 +107,6 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
-    "maxWorkers": 4
+    "maxWorkers": 1
   }
 }

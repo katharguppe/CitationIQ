@@ -54,7 +54,7 @@ describe('MailService', () => {
     await service.sendVerificationEmail('user@test.com', 'tok999');
 
     const call = mockSendMail.mock.calls[0][0] as { html: string };
-    expect(call.html).toContain('http://localhost:3000/auth/verify-email?token=tok999');
+    expect(call.html).toContain('http://localhost:3000/verify-email?token=tok999');
   });
 
   it('propagates transporter errors to the caller', async () => {

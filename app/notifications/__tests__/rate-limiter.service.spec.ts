@@ -1,33 +1,46 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Redis } from 'ioredis';
 import { RateLimiterService } from '../rate-limiter.service';
 import { NotificationSeverity, NotificationType } from '../notifications.types';
 
 describe('RateLimiterService', () => {
   let service: RateLimiterService;
-  let redis: Redis;
+  let store: Map<string, { value: string; expiresAt: number }>;
 
   beforeEach(async () => {
-    redis = new Redis();
+    store = new Map();
+
+    const redisMock = {
+      set: jest.fn(async (key: string, value: string, _ex: string, ttl: number) => {
+        store.set(key, { value, expiresAt: Date.now() + ttl * 1000 });
+        return 'OK';
+      }),
+      get: jest.fn(async (key: string) => {
+        const entry = store.get(key);
+        if (!entry) return null;
+        if (Date.now() > entry.expiresAt) { store.delete(key); return null; }
+        return entry.value;
+      }),
+      ttl: jest.fn(async (key: string) => {
+        const entry = store.get(key);
+        if (!entry) return -2;
+        const remaining = Math.ceil((entry.expiresAt - Date.now()) / 1000);
+        return remaining > 0 ? remaining : -2;
+      }),
+      flushdb: jest.fn(async () => { store.clear(); return 'OK'; }),
+      quit: jest.fn(async () => 'OK'),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RateLimiterService,
-        {
-          provide: 'REDIS_CLIENT',
-          useValue: redis,
-        },
+        { provide: 'REDIS_CLIENT', useValue: redisMock },
       ],
     }).compile();
 
     service = module.get<RateLimiterService>(RateLimiterService);
-    await redis.flushdb();
   });
 
-  afterEach(async () => {
-    await redis.flushdb();
-    await redis.quit();
-  });
+  afterEach(() => store.clear());
 
   describe('canSend', () => {
     it('should allow first event', async () => {
