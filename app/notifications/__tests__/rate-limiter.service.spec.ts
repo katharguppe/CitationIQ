@@ -10,15 +10,15 @@ describe('RateLimiterService', () => {
     store = new Map();
 
     const redisMock = {
-      set: jest.fn(async (key: string, value: string, _ex: string, ttl: number) => {
+      exists: jest.fn(async (key: string) => {
+        const entry = store.get(key);
+        if (!entry) return 0;
+        if (Date.now() > entry.expiresAt) { store.delete(key); return 0; }
+        return 1;
+      }),
+      setex: jest.fn(async (key: string, ttl: number, value: string) => {
         store.set(key, { value, expiresAt: Date.now() + ttl * 1000 });
         return 'OK';
-      }),
-      get: jest.fn(async (key: string) => {
-        const entry = store.get(key);
-        if (!entry) return null;
-        if (Date.now() > entry.expiresAt) { store.delete(key); return null; }
-        return entry.value;
       }),
       ttl: jest.fn(async (key: string) => {
         const entry = store.get(key);
@@ -26,7 +26,6 @@ describe('RateLimiterService', () => {
         const remaining = Math.ceil((entry.expiresAt - Date.now()) / 1000);
         return remaining > 0 ? remaining : -2;
       }),
-      flushdb: jest.fn(async () => { store.clear(); return 'OK'; }),
       quit: jest.fn(async () => 'OK'),
     };
 

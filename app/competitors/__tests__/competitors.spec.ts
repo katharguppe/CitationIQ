@@ -202,14 +202,14 @@ describe("CompetitorsService", () => {
       expect(prisma.competitor.create).not.toHaveBeenCalled();
     });
 
-    it("should check idempotency platform-wide, not per-tenant", async () => {
+    it("should check idempotency per-tenant for the given vertical", async () => {
       (prisma.vertical.findFirst as jest.Mock).mockResolvedValue({ id: verticalId, slug: "automotive", is_active: true });
       (prisma.competitor.count as jest.Mock).mockResolvedValue(10);
 
       await service.seed(tenantId, verticalId);
 
       const countCall = (prisma.competitor.count as jest.Mock).mock.calls[0][0];
-      expect(countCall.where).not.toHaveProperty('tenant_id');
+      expect(countCall.where).toHaveProperty('tenant_id', tenantId);
       expect(countCall.where).toHaveProperty('vertical_id', verticalId);
     });
 
