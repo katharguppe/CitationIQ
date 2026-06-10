@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/api';
 import type { PromptAnalysis } from '@/lib/types';
 import PromptsClient from './PromptsClient';
 
-interface ClientInfo { id: string; brand_name: string; city: string }
+interface ClientInfo { id: string; brand_name: string; city: string; aliases: unknown }
 
 export default async function PromptsPage({ params }: { params: { clientId: string } }) {
   const token = cookies().get('aeo_access_token')?.value;
@@ -25,7 +25,8 @@ export default async function PromptsPage({ params }: { params: { clientId: stri
 
   const brand = clientInfo?.brand_name ?? '';
   const city = clientInfo?.city ?? '';
-  const model = brand;
+  const aliases = Array.isArray(clientInfo?.aliases) ? clientInfo.aliases as string[] : [];
+  const model = aliases[0] ?? brand;
 
   return <PromptsClient clientId={params.clientId} initial={initial} brand={brand} city={city} model={model} />;
 }

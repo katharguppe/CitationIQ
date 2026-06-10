@@ -27,7 +27,7 @@ export class ClientsService {
   findOne(clientId: string, tenantId: string) {
     return this.prisma.client.findFirst({
       where: { id: clientId, tenant_id: tenantId, is_active: true, deleted_at: null },
-      select: { id: true, brand_name: true, city: true, state: true },
+      select: { id: true, brand_name: true, city: true, state: true, aliases: true },
     });
   }
 
