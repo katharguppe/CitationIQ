@@ -1,4 +1,148 @@
-﻿# CLAUDE.md -- aeo-suite
+﻿# CLAUDE.md -- CitationIQ v3
+# Owner: Srinivas Katharguppe Subbaramaiah / SherpaVector
+# Repo: katharguppe/CitationIQ
+# Local: D:\staging\CitationIQ
+# Build model: Solo -- Srinivas + Claude Code
+# Extends: ~/.claude/CLAUDE.md
+
+## Stack
+NestJS, TypeScript 5.x, Prisma, PostgreSQL 15, Redis 7, Bull,
+Next.js 14 App Router, shadcn/ui, Tailwind, Docker,
+Python 3.11 FastAPI (SAE microservice at services/site-audit/)
+
+## Current Phase: 0 COMPLETE -- v3 bootstrap done 2026-06-16
+## Next Phase: 1 -- SAE Microservice
+
+## MODEL POLICY (non-negotiable, enforced in every session)
+## Haiku  (claude-haiku-4-5-20251001)
+##   Brand mention extraction, weekly briefs, quota checks, high-volume automation
+## Sonnet (claude-sonnet-4-6)
+##   ALL content generation: FAQ, comparison, entity authority, segment article
+##   Gap report summaries, SAE interpretation, community drafts, PR drafts
+##   Context Assembler synthesis -- anything requiring quality prose
+## Opus
+##   Architecture review with Srinivas only. Never in any automated pipeline.
+## Cerebras  -- PERMANENTLY REMOVED. grep must return zero results.
+## Grok      -- SUSPENDED. xAI API unconfirmed. Excluded from v3 launch.
+## Google AIO -- SUSPENDED. Proxy decision pending.
+## ChatGPT / Perplexity / Gemini -- MONITORED TARGETS ONLY.
+##   They are queried to check if clients are cited. They generate NOTHING.
+
+## ACTIVE ENGINES AT v3 LAUNCH (4 engines)
+## ChatGPT (gpt-4o)
+## Perplexity (sonar-large-128k-online)
+## Gemini (gemini-1.5-pro)
+## Claude (claude-sonnet-4-6)
+
+## PILOT FAILURES -- FIXED IN v3
+## F1 Hallucinated competitors: CVP 0.75 confidence floor (Phase 2)
+## F2 Cerebras + weak prompt: Sonnet + Context Assembler + 7 hard gates (Phase 3)
+## F3 Aggregator crawled nothing: verify CSS selectors manually before seeding (Phase 5)
+## F4 No site audit layer: SAE Python microservice (Phase 1)
+## F5 Single-engine trust: consensus scoring (Phase 7)
+
+## GOLD DUST
+## ANTHROPIC_API_KEY: shell env var ONLY. Never in .env. Never in git.
+## Audit this before every phase start.
+
+## TESTS FLOOR: 526
+## Never go below 526 passing tests. Every new module adds tests.
+## No phase closes without tests passing.
+
+## KEY IDs (do not change without noting here)
+## Stress client: cmonwtk9r00002ku9q59ge1h4
+## Demo user: demo@aeo-suite.local / Demo@2026!
+## Super admin: srinivas@sherpavector.com / SuperAdmin@2026!
+## Backend port: 3000  Frontend port: 3001  SAE port: 4000
+## DB: postgres://aeo:aeo_dev@127.0.0.1:5433/aeo_suite
+## Redis: redis://localhost:6379
+
+## GIT
+## Branch: v3/production-grade-rebuild (main stays intact as v2 baseline)
+## Format: [PHASE-N] verb: what changed
+## 80% context rule: hand off session before Claude Code context fills
+## Write checkpoint before closing every session
+
+## PHASE LOG
+## Phase 0: 2026-06-16 -- Bootstrap complete. 526 tests floor confirmed.
+
+---
+## ORIGINAL CLAUDE.md CONTENT (v2 history preserved below)
+---
+
+# CLAUDE.md -- CitationIQ v3
+# Owner: Srinivas Katharguppe Subbaramaiah / SherpaVector
+# Repo: katharguppe/CitationIQ
+# Local: D:\staging\CitationIQ
+# Build model: Solo -- Srinivas + Claude Code
+# Extends: ~/.claude/CLAUDE.md
+
+## Stack
+NestJS, TypeScript 5.x, Prisma, PostgreSQL 15, Redis 7, Bull,
+Next.js 14 App Router, shadcn/ui, Tailwind, Docker,
+Python 3.11 FastAPI (SAE microservice at services/site-audit/)
+
+## Current Phase: 0 COMPLETE -- v3 bootstrap done 2026-06-16
+## Next Phase: 1 -- SAE Microservice
+
+## MODEL POLICY (non-negotiable, enforced in every session)
+## Haiku  (claude-haiku-4-5-20251001)
+##   Brand mention extraction, weekly briefs, quota checks, high-volume automation
+## Sonnet (claude-sonnet-4-6)
+##   ALL content generation: FAQ, comparison, entity authority, segment article
+##   Gap report summaries, SAE interpretation, community drafts, PR drafts
+##   Context Assembler synthesis -- anything requiring quality prose
+## Opus
+##   Architecture review with Srinivas only. Never in any automated pipeline.
+## Cerebras  -- PERMANENTLY REMOVED. grep must return zero results.
+## Grok      -- SUSPENDED. xAI API unconfirmed. Excluded from v3 launch.
+## Google AIO -- SUSPENDED. Proxy decision pending.
+## ChatGPT / Perplexity / Gemini -- MONITORED TARGETS ONLY.
+##   They are queried to check if clients are cited. They generate NOTHING.
+
+## ACTIVE ENGINES AT v3 LAUNCH (4 engines)
+## ChatGPT (gpt-4o)
+## Perplexity (sonar-large-128k-online)
+## Gemini (gemini-1.5-pro)
+## Claude (claude-sonnet-4-6)
+
+## PILOT FAILURES -- FIXED IN v3
+## F1 Hallucinated competitors: CVP 0.75 confidence floor (Phase 2)
+## F2 Cerebras + weak prompt: Sonnet + Context Assembler + 7 hard gates (Phase 3)
+## F3 Aggregator crawled nothing: verify CSS selectors manually before seeding (Phase 5)
+## F4 No site audit layer: SAE Python microservice (Phase 1)
+## F5 Single-engine trust: consensus scoring (Phase 7)
+
+## GOLD DUST
+## ANTHROPIC_API_KEY: shell env var ONLY. Never in .env. Never in git.
+## Audit this before every phase start.
+
+## TESTS FLOOR: 526
+## Never go below 526 passing tests. Every new module adds tests.
+## No phase closes without tests passing.
+
+## KEY IDs (do not change without noting here)
+## Stress client: cmonwtk9r00002ku9q59ge1h4
+## Demo user: demo@aeo-suite.local / Demo@2026!
+## Super admin: srinivas@sherpavector.com / SuperAdmin@2026!
+## Backend port: 3000  Frontend port: 3001  SAE port: 4000
+## DB: postgres://aeo:aeo_dev@127.0.0.1:5433/aeo_suite
+## Redis: redis://localhost:6379
+
+## GIT
+## Branch: v3/production-grade-rebuild (main stays intact as v2 baseline)
+## Format: [PHASE-N] verb: what changed
+## 80% context rule: hand off session before Claude Code context fills
+## Write checkpoint before closing every session
+
+## PHASE LOG
+## Phase 0: 2026-06-16 -- Bootstrap complete. 526 tests floor confirmed.
+
+---
+## ORIGINAL CLAUDE.md CONTENT (v2 history preserved below)
+---
+
+# CLAUDE.md -- aeo-suite
 # Extends ~/.claude/CLAUDE.md.
 
 ## Stack
